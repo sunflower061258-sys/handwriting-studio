@@ -36,7 +36,7 @@ jobs:
           path: release/HandwritingStudio_V2.1_Win64_Portable.zip
 
   build-macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
