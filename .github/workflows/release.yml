@@ -1,0 +1,151 @@
+name: Build Dual-Platform Releases
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Windows desktop & packaging dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-desktop.txt pyinstaller
+
+      - name: Build Windows portable release
+        run: cmd /c build_release.bat
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: handwriting-studio-windows
+          path: release/HandwritingStudio_V2.1_Win64_Portable.zip
+
+  build-macos:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install macOS desktop & packaging dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements-desktop.txt pyinstaller
+
+      - name: Build macOS release (.app + .zip + .dmg)
+        run: |
+          chmod +x build_release_macos.sh
+          bash build_release_macos.sh
+
+      - name: Run macOS frozen-app smoke test & capture UI screenshots
+        run: |
+          mkdir -p release/macos_smoke
+          export HS_SMOKE_CAPTURE_DIR="$PWD/release/macos_smoke"
+          APP_BIN="dist/Handwriting Studio.app/Contents/MacOS/HandwritingStudio"
+          if [ ! -x "$APP_BIN" ]; then
+            echo "[ERROR] Missing macOS binary: $APP_BIN"
+            exit 1
+          fi
+          "$APP_BIN" > release/macos_smoke/app_launch.log 2>&1 &
+          APP_PID=$!
+          WAITED=0
+          TIMED_OUT=0
+          while kill -0 "$APP_PID" 2>/dev/null; do
+            if [ "$WAITED" -ge 120 ]; then
+              echo "[ERROR] Smoke test timed out after 120s; terminating PID $APP_PID"
+              kill -9 "$APP_PID" 2>/dev/null || true
+              TIMED_OUT=1
+              break
+            fi
+            sleep 1
+            WAITED=$((WAITED + 1))
+          done
+          set +e
+          wait "$APP_PID"
+          APP_RC=$?
+          set -e
+          echo "macOS app exit code: $APP_RC"
+          cat release/macos_smoke/app_launch.log || true
+          if [ "$TIMED_OUT" -ne 0 ]; then
+            exit 1
+          fi
+          if [ ! -f release/macos_smoke/smoke_report.json ]; then
+            echo "[ERROR] Missing release/macos_smoke/smoke_report.json"
+            exit 1
+          fi
+          cat release/macos_smoke/smoke_report.json
+          python3 - <<'PYEOF'
+          import json, os, sys
+          with open('release/macos_smoke/smoke_report.json', 'r', encoding='utf-8') as f:
+              rep = json.load(f)
+          summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+          lines = [
+              '## macOS Frozen App Smoke Test',
+              f"- **Platform**: `{rep.get('platform')}` (frozen={rep.get('frozen')})",
+              f"- **User Data Root**: `{rep.get('user_data_root')}`",
+              f"- **Rendered Pages**: `{rep.get('live_pdf_pages', 0)}`",
+              f"- **DOM**: `{json.dumps(rep.get('dom', {}), ensure_ascii=False)}`",
+              f"- **Maximize Toggle**: `{json.dumps(rep.get('maximize_toggle', {}), ensure_ascii=False)}`",
+              f"- **Errors**: `{rep.get('errors', [])}`",
+              '- **Screenshots**:',
+          ]
+          for k, v in rep.get('screenshots', {}).items():
+              lines.append(f'  - `{k}`: ok={v.get("ok")} ({v.get("mode")})')
+          if summary_path:
+              with open(summary_path, 'a', encoding='utf-8') as sf:
+                  sf.write('\n'.join(lines) + '\n')
+          if rep.get('errors') or int(rep.get('live_pdf_pages', 0)) < 1:
+              sys.exit(1)
+          PYEOF
+
+      - name: Upload macOS UI screenshots & smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-ui-screenshots
+          path: release/macos_smoke/
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: handwriting-studio-macos
+          path: |
+            release/HandwritingStudio_V2.1_macOS_*.zip
+            release/HandwritingStudio_V2.1_macOS_*.dmg
+          if-no-files-found: warn
+
+  publish-release:
+    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/handwriting-studio-windows/*
+            artifacts/handwriting-studio-macos/*

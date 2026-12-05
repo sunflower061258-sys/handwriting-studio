@@ -1,0 +1,3048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handwriting Studio</title>
+  <style>
+    :root {
+      --chrome-alpha: 0.80;
+      --chrome-blur: 20px;
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ink: #1D1D1F;
+      --ink-secondary: #6E6E73;
+      --ink-muted: #86868B;
+      --accent: #0071E3;
+      --accent-hover: #0077ED;
+      --accent-active: #0066CC;
+      --status-green: #34C759;
+      --status-amber: #FF9F0A;
+      --danger: #FF3B30;
+      --hairline: rgba(0, 0, 0, 0.07);
+      --hairline-strong: rgba(0, 0, 0, 0.09);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "PingFang TC", "Microsoft YaHei UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background: linear-gradient(180deg, #E8E9ED 0%, #EFEFF2 100%);
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+    }
+
+    svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* ---------- 1. Unified Native Top Toolbar (52px) ---------- */
+    .toolbar {
+      height: 52px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      padding: 0 12px 0 14px;
+      background: rgba(246, 246, 248, var(--chrome-alpha));
+      backdrop-filter: blur(var(--chrome-blur)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--chrome-blur)) saturate(180%);
+      border-bottom: 1px solid var(--hairline);
+      position: relative;
+      z-index: 40;
+      gap: 4px;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .toolbar-drag-spacer {
+      flex: 1;
+      min-width: 12px;
+      height: 100%;
+    }
+
+    .brand-drag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px 5px 2px;
+      border-radius: 7px;
+      cursor: default;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #1E88F5 0%, #0071E3 100%);
+      color: #FFFFFF;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.12);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .tb-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(0, 0, 0, 0.09);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .tb-btn {
+      height: 28px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+
+    .tb-btn:hover:not(:disabled) {
+      background: rgba(0, 0, 0, 0.055);
+    }
+
+    .tb-btn:active:not(:disabled) {
+      background: rgba(0, 0, 0, 0.09);
+      transform: scale(0.97);
+    }
+
+    .tb-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .tb-btn-icon {
+      width: 28px;
+      padding: 0;
+      color: var(--ink-secondary);
+    }
+
+    .tb-btn-icon:hover:not(:disabled) {
+      color: var(--ink);
+    }
+
+    /* Center Preview Capsule */
+    .toolbar-preview-capsule {
+      height: 32px;
+      padding: 0 4px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.04);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .toolbar-preview-capsule .tb-btn {
+      height: 24px;
+      border-radius: 6px;
+      font-size: 11.8px;
+      padding: 0 8px;
+    }
+
+    .toolbar-preview-capsule .tb-btn-icon {
+      width: 24px;
+      padding: 0;
+    }
+
+    .toolbar-preview-capsule .tb-sep {
+      height: 14px;
+      margin: 0 2px;
+    }
+
+    .page-readout {
+      min-width: 44px;
+      padding: 0 4px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* System & Window Controls */
+    .tb-lang-btn {
+      min-width: 34px;
+      padding: 0 8px;
+      font-size: 11.8px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .tb-lang-btn:hover:not(:disabled) {
+      color: var(--ink);
+    }
+
+    .win-btn {
+      width: 30px;
+      height: 28px;
+      padding: 0;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .win-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--ink);
+    }
+
+    .win-btn-close:hover {
+      background: var(--danger);
+      color: #FFFFFF;
+    }
+
+    /* ---------- 2. Zero-Occlusion 3-Column Workspace ---------- */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      width: 100%;
+    }
+
+    /* Left Pane: Source Text Editor */
+    .pane-editor {
+      flex: 1;
+      min-width: 320px;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      border-right: 1px solid var(--hairline);
+    }
+
+    .editor-subbar {
+      height: 36px;
+      flex-shrink: 0;
+      padding: 0 24px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.055);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .editor-subbar-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .editor-subbar-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .editor-char-count {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .kbd-hint {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: #F5F5F7;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      white-space: nowrap;
+    }
+
+    .answer-textarea {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: #FFFFFF;
+      padding: 24px 32px;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: var(--ink);
+      user-select: text;
+      overflow-y: auto;
+    }
+
+    .answer-textarea::placeholder {
+      color: var(--ink-muted);
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+
+    /* macOS Minimal Scrollbars */
+    .answer-textarea::-webkit-scrollbar,
+    .pane-stage::-webkit-scrollbar,
+    .inspector-scroll::-webkit-scrollbar,
+    .gallery-scroll::-webkit-scrollbar,
+    .chips-grid::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .answer-textarea::-webkit-scrollbar-track,
+    .pane-stage::-webkit-scrollbar-track,
+    .inspector-scroll::-webkit-scrollbar-track,
+    .gallery-scroll::-webkit-scrollbar-track,
+    .chips-grid::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .answer-textarea::-webkit-scrollbar-thumb,
+    .pane-stage::-webkit-scrollbar-thumb,
+    .inspector-scroll::-webkit-scrollbar-thumb,
+    .gallery-scroll::-webkit-scrollbar-thumb,
+    .chips-grid::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.16);
+      border-radius: 999px;
+    }
+
+    .answer-textarea::-webkit-scrollbar-thumb:hover,
+    .pane-stage::-webkit-scrollbar-thumb:hover,
+    .inspector-scroll::-webkit-scrollbar-thumb:hover,
+    .gallery-scroll::-webkit-scrollbar-thumb:hover,
+    .chips-grid::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.28);
+    }
+
+    /* Center Pane: Neutral A4 Preview Stage */
+    .pane-stage {
+      flex: 1.15;
+      min-width: 380px;
+      overflow: auto;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.28) 0%, rgba(0, 0, 0, 0.032) 100%),
+        #EFEFF2;
+    }
+
+    .preview-stage {
+      min-height: 100%;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 24px;
+    }
+
+    .preview-stage.is-empty {
+      justify-content: center;
+    }
+
+    /* True-Ratio Physical A4 Empty Canvas */
+    .a4-empty-sheet {
+      position: relative;
+      width: min(100%, 450px, calc((100vh - 116px) * 210 / 297));
+      aspect-ratio: 210 / 297;
+      background: #FFFFFF;
+      border-radius: 2px;
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.04),
+        0 14px 36px rgba(0, 0, 0, 0.08),
+        0 0 0 1px rgba(0, 0, 0, 0.045);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .a4-empty-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .a4-empty-sheet[data-paper="ruled"]::before {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 19px,
+        rgba(0, 0, 0, 0.065) 19px,
+        rgba(0, 0, 0, 0.065) 20px
+      );
+      background-position: 0 38px;
+    }
+
+    .a4-empty-sheet[data-paper="plain"]::before {
+      background: none;
+    }
+
+    .a4-empty-sheet[data-paper="dotgrid"]::before {
+      background-image: radial-gradient(circle, rgba(0, 0, 0, 0.13) 0.9px, transparent 0.9px);
+      background-size: 16px 16px;
+      background-position: 8px 8px;
+    }
+
+    .a4-empty-content {
+      position: relative;
+      z-index: 1;
+      max-width: 310px;
+      padding: 28px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 52%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .a4-empty-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      background: rgba(0, 113, 227, 0.07);
+      border: 1px solid rgba(0, 113, 227, 0.14);
+      margin-bottom: 2px;
+    }
+
+    .a4-empty-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .a4-empty-desc {
+      font-size: 12.2px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+    }
+
+    .a4-empty-shortcut {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .a4-empty-shortcut kbd {
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: #F5F5F7;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 4px;
+      padding: 1px 6px;
+    }
+
+    .page-frame {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-sheet {
+      display: block;
+      background: #FFFFFF;
+      border-radius: 2px;
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.04),
+        0 14px 36px rgba(0, 0, 0, 0.08),
+        0 0 0 1px rgba(0, 0, 0, 0.045);
+      transition: width 0.16s ease;
+    }
+
+    .page-caption {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- 3. Right Native Inspector (284px) ---------- */
+    .pane-inspector {
+      width: 284px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(245, 245, 247, var(--chrome-alpha));
+      backdrop-filter: blur(var(--chrome-blur)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--chrome-blur)) saturate(180%);
+      border-left: 1px solid rgba(0, 0, 0, 0.08);
+      min-height: 0;
+    }
+
+    .inspector-actions {
+      padding: 16px;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 36px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 1px 2px rgba(0, 0, 0, 0.08);
+      transition: background 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      background: var(--accent-active);
+      transform: scale(0.985);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .inspector-subactions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-secondary {
+      position: relative;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 0, 0, 0.10);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #FAFAFC;
+      border-color: rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      background: #F0F0F3;
+      transform: scale(0.98);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -6px;
+      right: -5px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 17px;
+      text-align: center;
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-dot.hidden { display: none; }
+
+    .inspector-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .inspector-section {
+      padding: 15px 16px 16px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .inspector-section:last-child {
+      border-bottom: none;
+    }
+
+    .sec-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-row-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-lbl {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .control-val {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* macOS Native Segmented Control */
+    .seg-control {
+      position: relative;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      width: 100%;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(118, 118, 128, 0.12);
+      border: 1px solid rgba(0, 0, 0, 0.04);
+    }
+
+    .seg-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      height: calc(100% - 4px);
+      border-radius: 6px;
+      background: #FFFFFF;
+      box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.10),
+        0 0 0 0.5px rgba(0, 0, 0, 0.04);
+      transition: transform 0.32s var(--spring), width 0.32s var(--spring);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 11.8px;
+      font-weight: 500;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 0.15s ease;
+    }
+
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active { color: var(--ink); font-weight: 600; }
+
+    /* Apple Native Thin-Track Slider */
+    .apple-range {
+      --fill-pct: 50%;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      margin: 7px 0;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--accent) 0%,
+        var(--accent) var(--fill-pct),
+        rgba(120, 120, 128, 0.24) var(--fill-pct),
+        rgba(120, 120, 128, 0.24) 100%
+      );
+      outline: none;
+      cursor: pointer;
+    }
+
+    .apple-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 0.5px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.10);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .apple-range::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), 0 0 1px rgba(0, 0, 0, 0.12);
+    }
+
+    .apple-range::-webkit-slider-thumb:active {
+      transform: scale(0.96);
+    }
+
+    /* macOS Native Pill Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .switch-label {
+      font-size: 12.2px;
+      line-height: 1.4;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .switch-control {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .switch-control input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.28);
+      transition: background 0.2s ease;
+    }
+
+    .switch-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+      transition: transform 0.24s var(--spring);
+    }
+
+    .switch-control input:checked + .switch-track {
+      background: var(--accent);
+    }
+
+    .switch-control input:checked + .switch-track .switch-knob {
+      transform: translateX(16px);
+    }
+
+    /* Fixed Bottom Status Bar in Inspector */
+    .inspector-footer {
+      height: 34px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--hairline);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(245, 245, 247, 0.45);
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-green);
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .status-dot.busy {
+      background: var(--status-amber);
+    }
+
+    .status-dot.err {
+      background: var(--danger);
+    }
+
+    .footer-status {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stats-pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .stats-pill.good { color: #1D7A39; font-weight: 600; }
+    .stats-pill.warn { color: #B25E00; font-weight: 600; }
+
+    /* ---------- 4. Popovers & Toast ---------- */
+    .popover {
+      position: fixed;
+      top: 60px;
+      z-index: 80;
+      border-radius: 12px;
+      background: rgba(252, 252, 254, 0.94);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(0, 0, 0, 0.09);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.22s var(--spring);
+    }
+
+    .popover.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .opacity-popover {
+      width: 256px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .popover-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .popover-pct {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .popover-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .btn-ghost-reset {
+      border: 1px solid rgba(0, 0, 0, 0.10);
+      background: #FFFFFF;
+      color: var(--ink-secondary);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .btn-ghost-reset:hover {
+      background: #F5F5F7;
+      color: var(--ink);
+    }
+
+    .lang-popover {
+      width: 148px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lang-item {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12.2px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .lang-item:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .lang-item.active {
+      background: rgba(0, 113, 227, 0.10);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .lang-item .check {
+      opacity: 0;
+      font-size: 11.5px;
+    }
+
+    .lang-item.active .check { opacity: 1; }
+
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px) scale(0.97);
+      z-index: 90;
+      border-radius: 10px;
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(0, 0, 0, 0.09);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.24s var(--spring);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .toast .btn-secondary {
+      height: 26px;
+      padding: 0 9px;
+      font-size: 11.5px;
+    }
+
+    /* ---------- 5. macOS Sheet Glyph Management Modal ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.26);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-shell {
+      width: min(960px, 94vw);
+      height: min(650px, 88vh);
+      border-radius: 14px;
+      padding: 18px 20px;
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.09);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.20), 0 4px 14px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: scale(0.96) translateY(8px);
+      transition: transform 0.26s var(--spring);
+    }
+
+    .modal-backdrop.open .modal-shell {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-hdr {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+      margin-bottom: 3px;
+    }
+
+    .modal-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .modal-cols {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 14px;
+    }
+
+    .modal-card {
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #F5F5F7;
+      border: 1px solid rgba(0, 0, 0, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+    }
+
+    .step-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .step-sub {
+      font-size: 11.8px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    .field-lbl {
+      font-size: 11.8px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .chips-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 88px;
+      overflow-y: auto;
+      padding: 2px 0;
+    }
+
+    .token-chip {
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: #FFFFFF;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .token-chip.checked {
+      background: rgba(0, 113, 227, 0.10);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .apple-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 12.2px;
+      outline: none;
+      user-select: text;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .apple-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+    }
+
+    .gallery-scroll {
+      flex: 1;
+      min-height: 110px;
+      overflow-y: auto;
+      border-radius: 8px;
+      padding: 8px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: #FFFFFF;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 6px;
+      align-content: start;
+    }
+
+    .gallery-tile {
+      height: 38px;
+      padding: 4px 7px;
+      border-radius: 7px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: #FAFAFC;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .gallery-tile:hover {
+      background: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .gallery-tile img {
+      width: 19px;
+      height: 19px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .gallery-tile span {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chk-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      font-size: 11.8px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .chk-wrap input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .chk-box {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.22);
+      background: #FFFFFF;
+      display: grid;
+      place-items: center;
+      transition: all 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .chk-box svg {
+      width: 10px;
+      height: 10px;
+      opacity: 0;
+      color: #FFFFFF;
+      transition: opacity 0.14s ease;
+    }
+
+    .chk-wrap input:checked + .chk-box {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .chk-wrap input:checked + .chk-box svg {
+      opacity: 1;
+    }
+
+    .gen-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gen-actions .btn-primary {
+      flex: 1;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .gen-status {
+      font-size: 11.5px;
+      line-height: 1.45;
+      min-height: 17px;
+      color: var(--accent);
+    }
+
+    .drop-zone {
+      flex: 1;
+      min-height: 170px;
+      border-radius: 10px;
+      border: 1.5px dashed rgba(0, 113, 227, 0.38);
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(0, 113, 227, 0.04);
+    }
+
+    .drop-zone.busy {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .drop-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .drop-sub {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .import-status-box {
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      color: var(--ink-secondary);
+      user-select: text;
+    }
+
+    .import-status-box.ok {
+      background: rgba(52, 199, 89, 0.12);
+      border-color: rgba(52, 199, 89, 0.35);
+      color: #146B2E;
+      font-weight: 500;
+    }
+
+    .import-status-box.warn {
+      background: rgba(255, 159, 10, 0.12);
+      border-color: rgba(255, 159, 10, 0.38);
+      color: #8A4B00;
+    }
+
+    .import-status-box.err {
+      background: rgba(255, 59, 48, 0.10);
+      border-color: rgba(255, 59, 48, 0.35);
+      color: #B31B12;
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. Unified Native Top Toolbar -->
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <div id="brand-drag-area" class="brand-drag pywebview-drag-region" data-i18n-title="drag_hint">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+            <path d="M2 2l7.586 7.586"/>
+          </svg>
+        </span>
+        <span class="brand-title">Handwriting Studio</span>
+      </div>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button id="btn-paste" class="tb-btn" type="button" data-i18n="btn_paste"></button>
+      <button id="btn-blank" class="tb-btn" type="button" data-i18n="btn_blank"></button>
+      <button id="btn-sample" class="tb-btn" type="button" data-i18n="btn_sample"></button>
+      <button id="btn-clear" class="tb-btn" type="button" data-i18n="btn_clear"></button>
+    </div>
+
+    <div id="top-drag-spacer-left" class="toolbar-drag-spacer pywebview-drag-region"></div>
+
+    <div class="toolbar-preview-capsule">
+      <button id="btn-prev-page" class="tb-btn tb-btn-icon" type="button" disabled title="Prev" aria-label="Previous page">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+      <span id="page-readout" class="page-readout">0 / 0</span>
+      <button id="btn-next-page" class="tb-btn tb-btn-icon" type="button" disabled title="Next" aria-label="Next page">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button id="btn-zoom-out" class="tb-btn tb-btn-icon" type="button" title="-" aria-label="Zoom out">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <line x1="6" y1="12" x2="18" y2="12"/>
+        </svg>
+      </button>
+      <button id="btn-zoom-fit" class="tb-btn" type="button" data-i18n="btn_fit"></button>
+      <button id="btn-zoom-in" class="tb-btn tb-btn-icon" type="button" title="+" aria-label="Zoom in">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <line x1="12" y1="6" x2="12" y2="18"/>
+          <line x1="6" y1="12" x2="18" y2="12"/>
+        </svg>
+      </button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button id="btn-open-pdf" class="tb-btn" type="button" disabled data-i18n="btn_open_pdf"></button>
+    </div>
+
+    <div id="top-drag-spacer-right" class="toolbar-drag-spacer pywebview-drag-region"></div>
+
+    <div class="toolbar-right">
+      <button id="btn-opacity-pop" class="tb-btn tb-btn-icon" type="button" data-i18n-title="tip_glass_opacity" aria-label="Chrome translucency">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          <path d="M8.5 13.5a3.5 3.5 0 0 0 3.5 3.5"/>
+        </svg>
+      </button>
+      <button id="btn-lang-pop" class="tb-btn tb-lang-btn" type="button" data-i18n-title="tip_language">EN</button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <button id="btn-win-min" class="win-btn" type="button" data-i18n-title="tip_win_min" aria-label="Minimize">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <line x1="2" y1="6" x2="10" y2="6"/>
+        </svg>
+      </button>
+      <button id="btn-win-max" class="win-btn" type="button" data-i18n-title="tip_win_max" aria-label="Maximize">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+          <rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.3"/>
+        </svg>
+      </button>
+      <button id="btn-win-close" class="win-btn win-btn-close" type="button" data-i18n-title="tip_win_close" aria-label="Close">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <line x1="2.6" y1="2.6" x2="9.4" y2="9.4"/>
+          <line x1="9.4" y1="2.6" x2="2.6" y2="9.4"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. Zero-Occlusion 3-Column Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Source Text Editor -->
+    <section class="pane-editor">
+      <div class="editor-subbar">
+        <span class="editor-subbar-title" data-i18n="editor_title"></span>
+        <div class="editor-subbar-meta">
+          <span id="editor-char-count" class="editor-char-count">0</span>
+          <span class="kbd-hint">Ctrl+Enter</span>
+        </div>
+      </div>
+      <textarea
+        id="answer-input"
+        class="answer-textarea"
+        spellcheck="false"
+        data-i18n-placeholder="answer_placeholder"
+      ></textarea>
+    </section>
+
+    <!-- Center Column: A4 Paper Preview Stage -->
+    <section id="output-scroll" class="pane-stage">
+      <div id="preview-stage" class="preview-stage is-empty"></div>
+    </section>
+
+    <!-- Right Column: Fixed Native Inspector (284px) -->
+    <aside class="pane-inspector">
+      <div class="inspector-actions">
+        <button id="btn-render" class="btn-primary" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+          </svg>
+          <span id="btn-render-label" data-i18n="btn_render"></span>
+        </button>
+        <div class="inspector-subactions">
+          <button id="btn-export" class="btn-secondary" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span data-i18n="btn_export"></span>
+          </button>
+          <button id="btn-glyphs" class="btn-secondary" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span data-i18n="btn_glyphs"></span>
+            <span id="missing-badge" class="badge-dot hidden">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="inspector-scroll">
+        <!-- Section 1: Paper & Ink -->
+        <section class="inspector-section">
+          <div class="sec-title" data-i18n="sec_paper_ink"></div>
+
+          <div class="control-group">
+            <span class="control-lbl" data-i18n="lbl_paper"></span>
+            <div id="seg-paper" class="seg-control" data-value="ruled">
+              <div class="seg-thumb"></div>
+              <button class="seg-btn active" type="button" data-val="ruled" data-i18n="paper_ruled"></button>
+              <button class="seg-btn" type="button" data-val="plain" data-i18n="paper_plain"></button>
+              <button class="seg-btn" type="button" data-val="dotgrid" data-i18n="paper_dot"></button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-lbl" data-i18n="lbl_typo"></span>
+            <div id="seg-typo" class="seg-control" data-value="0">
+              <div class="seg-thumb"></div>
+              <button class="seg-btn active" type="button" data-val="0" data-i18n="typo_0"></button>
+              <button class="seg-btn" type="button" data-val="1" data-i18n="typo_1"></button>
+              <button class="seg-btn" type="button" data-val="2" data-i18n="typo_2"></button>
+            </div>
+          </div>
+
+          <button id="btn-reroll" class="btn-secondary btn-full" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            <span data-i18n="btn_reroll"></span>
+          </button>
+        </section>
+
+        <!-- Section 2: Layout Parameters -->
+        <section class="inspector-section">
+          <div class="sec-title" data-i18n="sec_layout"></div>
+
+          <div class="control-group">
+            <div class="control-row-hdr">
+              <span class="control-lbl" data-i18n="lbl_font_size"></span>
+              <span id="font-val-lbl" class="control-val">100%</span>
+            </div>
+            <input id="font-slider" class="apple-range" type="range" min="75" max="130" value="100" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-row-hdr">
+              <span class="control-lbl" data-i18n="lbl_line_spacing"></span>
+              <span id="spacing-val-lbl" class="control-val">100%</span>
+            </div>
+            <input id="spacing-slider" class="apple-range" type="range" min="85" max="125" value="100" />
+          </div>
+        </section>
+
+        <!-- Section 3: Text Preprocessing -->
+        <section class="inspector-section">
+          <div class="sec-title" data-i18n="sec_preprocess"></div>
+
+          <label class="switch-row">
+            <span class="switch-label" data-i18n="chk_clean_ai"></span>
+            <span class="switch-control">
+              <input id="clean-ai-chk" type="checkbox" checked />
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </span>
+          </label>
+        </section>
+      </div>
+
+      <!-- Fixed Bottom Status Bar -->
+      <div class="inspector-footer">
+        <div class="status-indicator">
+          <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+          <span id="footer-status" class="footer-status" data-i18n="status_ready"></span>
+        </div>
+        <span id="stats-pill" class="stats-pill" data-i18n="stats_idle"></span>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Popover 1: Chrome Translucency Control -->
+  <div id="opacity-popover" class="popover opacity-popover" role="dialog">
+    <div class="popover-hdr">
+      <span data-i18n="glass_opacity_title"></span>
+      <span id="opacity-pct-lbl" class="popover-pct">35%</span>
+    </div>
+    <input id="glass-opacity-slider" class="apple-range" type="range" min="0" max="100" value="35" />
+    <div class="popover-foot">
+      <span data-i18n="glass_opacity_hint"></span>
+      <button id="btn-reset-opacity" class="btn-ghost-reset" type="button" data-i18n="btn_reset_default"></button>
+    </div>
+  </div>
+
+  <!-- Popover 2: Trilingual Switcher Menu -->
+  <div id="lang-popover" class="popover lang-popover" role="menu">
+    <button class="lang-item" type="button" data-lang="en"><span>English</span><span class="check">&#10003;</span></button>
+    <button class="lang-item" type="button" data-lang="zh-CN"><span>简体中文</span><span class="check">&#10003;</span></button>
+    <button class="lang-item" type="button" data-lang="zh-TW"><span>繁體中文</span><span class="check">&#10003;</span></button>
+  </div>
+
+  <!-- Export / Info Toast -->
+  <div id="toast-banner" class="toast">
+    <span id="toast-text"></span>
+    <button id="toast-open-folder" class="btn-secondary" type="button" style="display:none;" data-i18n="btn_open_folder"></button>
+  </div>
+
+  <!-- macOS Sheet Glyph Management Modal -->
+  <div id="glyph-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-shell">
+      <div class="modal-hdr">
+        <div>
+          <div class="modal-title" data-i18n="modal_title"></div>
+          <div class="modal-sub" data-i18n="modal_sub"></div>
+        </div>
+        <button id="btn-close-modal" class="btn-secondary" type="button" data-i18n="modal_close"></button>
+      </div>
+
+      <div class="modal-cols">
+        <!-- Left Card: Step 1 -->
+        <div class="modal-card">
+          <div class="step-title" data-i18n="step1_title"></div>
+          <div id="step1-miss-hdr" class="step-sub"></div>
+          <div id="missing-chips-wrap" class="chips-grid"></div>
+
+          <div class="field-lbl" data-i18n="extra_lbl"></div>
+          <input id="extra-tokens-input" class="apple-input" type="text" data-i18n-placeholder="extra_placeholder" />
+
+          <div class="step-sub" data-i18n="gallery_lbl"></div>
+          <div id="glyph-gallery" class="gallery-scroll"></div>
+
+          <label class="chk-wrap">
+            <input id="replace-chk" type="checkbox" />
+            <span class="chk-box">
+              <svg viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1.5 5.2 4.5 8.2 10.5 1.8"/>
+              </svg>
+            </span>
+            <span data-i18n="replace_chk"></span>
+          </label>
+
+          <div class="gen-actions">
+            <button id="btn-gen-template" class="btn-primary" type="button" data-i18n="btn_gen_template"></button>
+            <button id="btn-open-patch-pdf" class="btn-secondary" type="button" disabled data-i18n="btn_open_pdf"></button>
+            <button id="btn-open-patches-dir" class="btn-secondary" type="button" data-i18n="btn_patches_folder"></button>
+          </div>
+          <div id="gen-status-lbl" class="gen-status"></div>
+        </div>
+
+        <!-- Right Card: Step 2 -->
+        <div class="modal-card">
+          <div class="step-title" data-i18n="step2_title"></div>
+          <div class="step-sub" data-i18n="step2_desc"></div>
+
+          <div id="drop-zone" class="drop-zone">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0071E3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <div id="drop-title" class="drop-title" data-i18n="drop_title"></div>
+            <div id="drop-sub" class="drop-sub" data-i18n="drop_sub"></div>
+          </div>
+
+          <div id="import-status-box" class="import-status-box" data-i18n="import_tip"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------- Trilingual Dictionary (zh-CN / zh-TW / en) ---------- */
+      const I18N = {
+        'zh-CN': {
+          lang_badge: '简',
+          drag_hint: '按住拖动窗口，双击最大化/还原',
+          tip_glass_opacity: '界面通透度调节',
+          tip_language: '切换界面语言',
+          tip_win_min: '最小化',
+          tip_win_max: '最大化',
+          tip_win_restore: '还原窗口',
+          tip_win_close: '关闭',
+          editor_title: '文稿输入',
+          chars_unit: '{n} 字',
+          btn_paste: '粘贴',
+          btn_blank: '+ 留白',
+          blank_snippet: '[留白 5 行]',
+          btn_sample: '示例',
+          btn_clear: '清空',
+          btn_fit: '适应',
+          btn_open_pdf: '打开 PDF',
+          btn_open_folder: '打开文件夹',
+          btn_render: '生成手写预览',
+          btn_rendering: '正在渲染...',
+          btn_export: '导出 PDF',
+          btn_glyphs: '管理字迹',
+          btn_reroll: '换一版笔迹',
+          sec_paper_ink: '纸张与笔迹',
+          sec_layout: '排版参数',
+          sec_preprocess: '文本预处理',
+          lbl_paper: '纸张类型',
+          paper_ruled: '横线纸',
+          paper_plain: '纯白纸',
+          paper_dot: '点阵纸',
+          lbl_typo: '自然涂改',
+          typo_0: '0处',
+          typo_1: '1处',
+          typo_2: '2处',
+          lbl_font_size: '字号',
+          lbl_line_spacing: '行距',
+          chk_clean_ai: '自动清洗 AI 废话与 Markdown 标记',
+          stats_idle: '尚未生成预览',
+          status_ready: '就绪',
+          status_empty_left: '左侧内容为空',
+          status_rendering: '正在排版并绘制笔迹...',
+          status_sample_loaded: '已载入示范题解',
+          status_cleared: '已清空内容',
+          status_aborted: '渲染被缺字策略中止。',
+          status_render_done: '完成：{pages} 页 · {lines} 行',
+          status_render_err: '出错：{err}',
+          status_export_need_text: '请先在左侧输入内容后再导出 PDF。',
+          status_export_done: '已导出 {file}（{pages} 页）',
+          status_export_err: '导出失败：{err}',
+          stats_good: '{pages} 页 · {hit}%',
+          stats_good_full: '共 {pages} 页 · 字库命中 {hit}% · 0 缺字',
+          stats_warn: '{pages} 页 · 缺 {miss}',
+          stats_warn_full: '共 {pages} 页 · 命中 {hit}% · 缺 {miss} 字',
+          answer_placeholder:
+            '点击 ChatGPT / Gemini / DeepSeek 回答左下角的“复制”按钮，然后在这里 Ctrl+V 粘贴。\n\n' +
+            '实用小技巧：\n' +
+            '  • 支持 $...$、$$...$$、\\(...\\)、\\[...\\]、矩阵 bmatrix、多行 align* 等公式。\n' +
+            '  • 遇到需要手绘受力图/几何图的位置，单独写一行 [留白 5 行] 即可预留空白行。\n' +
+            '  • 快捷键 Ctrl + Enter 可立刻生成中央手写预览。',
+          empty_title: '手写仿写实时预览区',
+          empty_desc: '在左侧粘贴 AI 解题内容，点击右侧「生成手写预览」即可在此查看高精度 A4 手写页面。',
+          empty_need_input: '请先在左侧文稿输入区粘贴或输入作业解答内容。',
+          empty_shortcut_suffix: '快速生成',
+          page_caption: '第 {n} 页',
+          glass_opacity_title: '界面通透度',
+          glass_opacity_hint: '实时调节工具栏与检阅器质感',
+          btn_reset_default: '重置默认',
+          modal_title: '个人字迹补采与重采中心',
+          modal_sub: '零配置两步完成：左栏勾选或点击字迹生成专属模板 PDF，右栏拖入写好的文件自动切片入库。',
+          modal_close: '完成关闭',
+          step1_title: '① 选择字迹并生成专属模板',
+          step1_miss_some: '当前文稿缺失字符（共 {n} 种，已默认勾选）：',
+          step1_miss_none: '当前文稿 0 缺字！可在下方输入或点击字库缩略图挑选想重采的字：',
+          chip_space: '空格',
+          chip_count: '{tok} ({cnt}次)',
+          extra_lbl: '手动指定 / 追加字迹（空格分隔，例如：N . , Δ the）：',
+          extra_placeholder: '输入你想补采或重采的符号/单词，如：( ) N Δ ≈',
+          gallery_lbl: '点击已有字迹缩略图可加入重采列表（悬停可看收录变体数）：',
+          gallery_empty: '尚未收录任何个人切片，请先采集基础字库。',
+          gallery_tip: '点击将 "{tok}" 加入重采列表（当前 {cnt} 个变体）',
+          replace_chk: '覆盖旧变体（重采写得不好的字时勾选，直接替换原切片）',
+          btn_gen_template: '一键生成专属录入 PDF',
+          btn_patches_folder: '文件夹',
+          gen_existing_tpl: '检测到上次生成的专属模板，写完可直接拖入右栏导入。',
+          gen_need_tokens: '请先勾选至少一个缺失字符，或在输入框填写要重采的字。',
+          gen_ok: '已生成专属模板：{file}（共 {pages} 页 / {slots} 格），可直接写好后拖入右栏。',
+          gen_fail: '生成模板失败：{err}',
+          step2_title: '② 拖入填好的文件自动入库',
+          step2_desc: '在 iPad（GoodNotes / Notability 等）或数位板上写完左侧生成的 PDF 后，直接把导出的 PDF 或页面图片拖进下方区域，软件会自动四角对齐、去框线切片并刷新作业预览。',
+          drop_title: '把填好的 PDF 或图片拖到这里',
+          drop_sub: '支持 .pdf / .png / .jpg（也可以点击这里直接选择文件）',
+          drop_busy_title: '正在对齐并提取透明笔迹切片...',
+          drop_busy_sub: '请稍候 1–3 秒',
+          import_tip: '提示：保持青色方格四角黑色定位方块完整，用深色笔迹书写即可达到最佳切片精度。',
+          import_no_layout: '未找到 custom_patch_layout.json：请先在左栏点击「一键生成专属录入 PDF」。',
+          import_no_ink: '已处理 {pages} 页，但未检测到深色墨迹。请确认已在青色框内书写。',
+          import_ok: '入库成功！对齐 {aligned}/{pages} 页，更新 {tokens} 个字符（共 {added} 个新切片）{rep}。{warn}',
+          import_rep_note: '（其中覆盖重采：{list}）',
+          import_warn_note: ' 注意：{list}',
+          import_fail: '导入失败：{err}',
+        },
+        'zh-TW': {
+          lang_badge: '繁',
+          drag_hint: '按住拖動視窗，雙擊最大化/還原',
+          tip_glass_opacity: '介面通透度調節',
+          tip_language: '切換介面語言',
+          tip_win_min: '最小化',
+          tip_win_max: '最大化',
+          tip_win_restore: '還原視窗',
+          tip_win_close: '關閉',
+          editor_title: '文稿輸入',
+          chars_unit: '{n} 字',
+          btn_paste: '貼上',
+          btn_blank: '+ 留白',
+          blank_snippet: '[留白 5 行]',
+          btn_sample: '範例',
+          btn_clear: '清空',
+          btn_fit: '適應',
+          btn_open_pdf: '開啟 PDF',
+          btn_open_folder: '開啟資料夾',
+          btn_render: '生成手寫預覽',
+          btn_rendering: '正在算圖...',
+          btn_export: '匯出 PDF',
+          btn_glyphs: '管理字跡',
+          btn_reroll: '換一版筆跡',
+          sec_paper_ink: '紙張與筆跡',
+          sec_layout: '排版參數',
+          sec_preprocess: '文字預處理',
+          lbl_paper: '紙張類型',
+          paper_ruled: '橫線紙',
+          paper_plain: '純白紙',
+          paper_dot: '點陣紙',
+          lbl_typo: '自然塗改',
+          typo_0: '0處',
+          typo_1: '1處',
+          typo_2: '2處',
+          lbl_font_size: '字級',
+          lbl_line_spacing: '行距',
+          chk_clean_ai: '自動清洗 AI 贅字與 Markdown 標記',
+          stats_idle: '尚未生成預覽',
+          status_ready: '就緒',
+          status_empty_left: '左側內容為空',
+          status_rendering: '正在排版並繪製筆跡...',
+          status_sample_loaded: '已載入示範題解',
+          status_cleared: '已清空內容',
+          status_aborted: '算圖被缺字策略中止。',
+          status_render_done: '完成：{pages} 頁 · {lines} 行',
+          status_render_err: '錯誤：{err}',
+          status_export_need_text: '請先在左側輸入內容後再匯出 PDF。',
+          status_export_done: '已匯出 {file}（{pages} 頁）',
+          status_export_err: '匯出失敗：{err}',
+          stats_good: '{pages} 頁 · {hit}%',
+          stats_good_full: '共 {pages} 頁 · 字庫命中 {hit}% · 0 缺字',
+          stats_warn: '{pages} 頁 · 缺 {miss}',
+          stats_warn_full: '共 {pages} 頁 · 命中 {hit}% · 缺 {miss} 字',
+          answer_placeholder:
+            '點擊 ChatGPT / Gemini / DeepSeek 回答左下角的「複製」按鈕，然後在此處 Ctrl+V 貼上。\n\n' +
+            '實用小技巧：\n' +
+            '  • 支援 $...$、$$...$$、\\(...\\)、\\[...\\]、矩陣 bmatrix、多行 align* 等公式。\n' +
+            '  • 遇到需要手繪受力圖/幾何圖的位置，單獨寫一行 [留白 5 行] 即可預留空白行。\n' +
+            '  • 快速鍵 Ctrl + Enter 可立刻生成中央手寫預覽。',
+          empty_title: '手寫仿寫即時預覽區',
+          empty_desc: '在左側貼上 AI 解題內容，點擊右側「生成手寫預覽」即可在此檢視高解析 A4 手寫頁面。',
+          empty_need_input: '請先在左側文稿輸入區貼上或輸入作業解答內容。',
+          empty_shortcut_suffix: '快速生成',
+          page_caption: '第 {n} 頁',
+          glass_opacity_title: '介面通透度',
+          glass_opacity_hint: '即時調節工具列與檢閱器質感',
+          btn_reset_default: '重設預設',
+          modal_title: '個人字跡補採與重採中心',
+          modal_sub: '零設定兩步完成：左欄勾選或點擊字跡生成專屬範本 PDF，右欄拖入寫好的檔案自動切片入庫。',
+          modal_close: '完成關閉',
+          step1_title: '① 選擇字跡並生成專屬範本',
+          step1_miss_some: '目前文稿缺失字元（共 {n} 種，已預設勾選）：',
+          step1_miss_none: '目前文稿 0 缺字！可在下方輸入或點擊字庫縮圖挑選想重採的字：',
+          chip_space: '空白鍵',
+          chip_count: '{tok} ({cnt}次)',
+          extra_lbl: '手動指定 / 追加字跡（空白分隔，例如：N . , Δ the）：',
+          extra_placeholder: '輸入你想補採或重採的符號/單字，如：( ) N Δ ≈',
+          gallery_lbl: '點擊已有字跡縮圖可加入重採清單（懸停可看收錄變體數）：',
+          gallery_empty: '尚未收錄任何個人切片，請先採集基礎字庫。',
+          gallery_tip: '點擊將 "{tok}" 加入重採清單（目前 {cnt} 個變體）',
+          replace_chk: '覆蓋舊變體（重採寫得不好的字時勾選，直接替換原切片）',
+          btn_gen_template: '一鍵生成專屬錄入 PDF',
+          btn_patches_folder: '資料夾',
+          gen_existing_tpl: '偵測到上次生成的專屬範本，寫完可直接拖入右欄匯入。',
+          gen_need_tokens: '請先勾選至少一個缺失字元，或在輸入框填寫要重採的字。',
+          gen_ok: '已生成專屬範本：{file}（共 {pages} 頁 / {slots} 格），可直接寫好後拖入右欄。',
+          gen_fail: '生成範本失敗：{err}',
+          step2_title: '② 拖入填好的檔案自動入庫',
+          step2_desc: '在 iPad（GoodNotes / Notability 等）或數位板上寫完左側生成的 PDF 後，直接把匯出的 PDF 或頁面圖片拖進下方區域，軟體會自動四角對齊、去框線切片並重新整理作業預覽。',
+          drop_title: '把填好的 PDF 或圖片拖到這裡',
+          drop_sub: '支援 .pdf / .png / .jpg（也可以點擊這裡直接選擇檔案）',
+          drop_busy_title: '正在對齊並擷取透明筆跡切片...',
+          drop_busy_sub: '請稍候 1–3 秒',
+          import_tip: '提示：保持青色方格四角黑色定位方塊完整，用深色筆跡書寫即可達到最佳切片精度。',
+          import_no_layout: '找不到 custom_patch_layout.json：請先在左欄點擊「一鍵生成專屬錄入 PDF」。',
+          import_no_ink: '已處理 {pages} 頁，但未偵測到深色墨跡。請確認已在青色框內書寫。',
+          import_ok: '入庫成功！對齊 {aligned}/{pages} 頁，更新 {tokens} 個字元（共 {added} 個新切片）{rep}。{warn}',
+          import_rep_note: '（其中覆蓋重採：{list}）',
+          import_warn_note: ' 注意：{list}',
+          import_fail: '匯入失敗：{err}',
+        },
+        'en': {
+          lang_badge: 'EN',
+          drag_hint: 'Drag to move window, double-click to maximize/restore',
+          tip_glass_opacity: 'Surface Translucency',
+          tip_language: 'Switch Language',
+          tip_win_min: 'Minimize',
+          tip_win_max: 'Maximize',
+          tip_win_restore: 'Restore',
+          tip_win_close: 'Close',
+          editor_title: 'Source Text',
+          chars_unit: '{n} chars',
+          btn_paste: 'Paste',
+          btn_blank: '+ Blank',
+          blank_snippet: '[Blank 5 lines]',
+          btn_sample: 'Sample',
+          btn_clear: 'Clear',
+          btn_fit: 'Fit',
+          btn_open_pdf: 'Open PDF',
+          btn_open_folder: 'Open Folder',
+          btn_render: 'Generate',
+          btn_rendering: 'Rendering...',
+          btn_export: 'Export PDF',
+          btn_glyphs: 'Glyphs',
+          btn_reroll: 'Reroll Ink',
+          sec_paper_ink: 'Paper & Ink',
+          sec_layout: 'Layout',
+          sec_preprocess: 'Preprocessing',
+          lbl_paper: 'Paper Style',
+          paper_ruled: 'Ruled',
+          paper_plain: 'Blank',
+          paper_dot: 'Dot',
+          lbl_typo: 'Natural Typos',
+          typo_0: '0',
+          typo_1: '1',
+          typo_2: '2',
+          lbl_font_size: 'Font Size',
+          lbl_line_spacing: 'Line Spacing',
+          chk_clean_ai: 'Auto-clean AI filler & Markdown',
+          stats_idle: 'No Preview',
+          status_ready: 'Ready',
+          status_empty_left: 'Editor is empty',
+          status_rendering: 'Typesetting & drawing...',
+          status_sample_loaded: 'Sample loaded',
+          status_cleared: 'Cleared editor',
+          status_aborted: 'Render aborted by policy.',
+          status_render_done: 'Done: {pages}p · {lines} lines',
+          status_render_err: 'Error: {err}',
+          status_export_need_text: 'Please enter content before exporting PDF.',
+          status_export_done: 'Exported {file} ({pages} pages)',
+          status_export_err: 'Export failed: {err}',
+          stats_good: '{pages}p · {hit}%',
+          stats_good_full: '{pages}p · Hit {hit}% · 0 missing',
+          stats_warn: '{pages}p · {miss} miss',
+          stats_warn_full: '{pages}p · Hit {hit}% · {miss} missing',
+          answer_placeholder:
+            'Copy an answer from ChatGPT / Gemini / DeepSeek and press Ctrl+V here.\n\n' +
+            'Quick Tips:\n' +
+            '  • Supports $...$, $$...$$, \\(...\\), \\[...\\], bmatrix, align*, etc.\n' +
+            '  • Write [Blank 5 lines] on its own line to reserve blank space for diagrams.\n' +
+            '  • Press Ctrl + Enter to render the handwritten preview immediately.',
+          empty_title: 'Handwritten Preview Canvas',
+          empty_desc: 'Paste AI solution markdown on the left, then click Generate in the inspector to render A4 handwritten pages.',
+          empty_need_input: 'Please paste or type your solution in the left Source Text pane first.',
+          empty_shortcut_suffix: 'to generate',
+          page_caption: 'Page {n}',
+          glass_opacity_title: 'Surface Translucency',
+          glass_opacity_hint: 'Adjust toolbar & inspector frost',
+          btn_reset_default: 'Reset',
+          modal_title: 'Personal Glyph Patch & Redraw Center',
+          modal_sub: 'Two-step setup: select glyphs to generate a custom PDF template on the left, then drop the filled file on the right.',
+          modal_close: 'Done',
+          step1_title: '1. Select Glyphs & Generate Template',
+          step1_miss_some: 'Missing tokens in current draft ({n} total, pre-selected):',
+          step1_miss_none: '0 missing tokens! Type tokens below or click any gallery tile to redraw:',
+          chip_space: 'Space',
+          chip_count: '{tok} ({cnt}x)',
+          extra_lbl: 'Manual / extra tokens (space-separated, e.g. N . , Δ the):',
+          extra_placeholder: 'Type symbols or words to add/redraw, e.g. ( ) N Δ ≈',
+          gallery_lbl: 'Click an existing glyph tile to queue for redraw (hover for variant count):',
+          gallery_empty: 'No personal glyph slices found yet.',
+          gallery_tip: 'Click to add "{tok}" to redraw list ({cnt} variants)',
+          replace_chk: 'Overwrite old variants (replace poorly written slices)',
+          btn_gen_template: 'Generate Custom Patch PDF',
+          btn_patches_folder: 'Folder',
+          gen_existing_tpl: 'Existing custom template found — fill and drop it on the right.',
+          gen_need_tokens: 'Select at least one missing token or enter tokens to redraw.',
+          gen_ok: 'Generated {file} ({pages} pages / {slots} slots). Drop the filled file on the right.',
+          gen_fail: 'Template failed: {err}',
+          step2_title: '2. Drop Filled File to Import',
+          step2_desc: 'After writing in the generated PDF on iPad (GoodNotes / Notability) or tablet, drop the exported PDF or page images below to auto-align, slice, and refresh.',
+          drop_title: 'Drop filled PDF or images here',
+          drop_sub: 'Supports .pdf / .png / .jpg (or click to browse files)',
+          drop_busy_title: 'Aligning & extracting transparent ink slices...',
+          drop_busy_sub: 'Please wait 1–3 seconds',
+          import_tip: 'Tip: Keep the 4 black corner alignment squares intact and write with dark ink.',
+          import_no_layout: 'custom_patch_layout.json not found: click Generate Custom Patch PDF first.',
+          import_no_ink: 'Processed {pages} page(s), but detected no dark ink inside cyan boxes.',
+          import_ok: 'Imported! Aligned {aligned}/{pages} page(s), updated {tokens} token(s) ({added} new slices){rep}.{warn}',
+          import_rep_note: ' (overwritten: {list})',
+          import_warn_note: ' Note: {list}',
+          import_fail: 'Import failed: {err}',
+        }
+      };
+
+      const isMacOS = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+
+      function safeStorageGet(key, fallback = null) {
+        try {
+          const v = window.localStorage.getItem(key);
+          return v === null ? fallback : v;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function safeStorageSet(key, val) {
+        try {
+          window.localStorage.setItem(key, String(val));
+        } catch (_) {}
+      }
+
+      const state = {
+        lang: safeStorageGet('hs_lang', 'en'),
+        glassOpacity: Number(safeStorageGet('hs_glass_opacity', 35)),
+        paperStyle: 'ruled',
+        typos: 0,
+        cleanAi: true,
+        fontScalePct: 100,
+        lineSpacingPct: 100,
+        seed: 20261204,
+        isMaximized: false,
+        pages: [],
+        currentPage: 0,
+        zoomRatio: 1.0,
+        fitMode: true,
+        isRendering: false,
+        lastStats: null,
+        lastStatusKey: 'status_ready',
+        lastStatusParams: {},
+        lastStatusTone: 'ready',
+        missingTokens: [],
+        modalOpen: false,
+        genStatusState: null,
+        importStatusState: null,
+        emptyDescKey: 'empty_desc',
+      };
+
+      if (!I18N[state.lang]) state.lang = 'zh-CN';
+      if (Number.isNaN(state.glassOpacity)) state.glassOpacity = 35;
+
+      const el = {
+        answerInput: document.getElementById('answer-input'),
+        editorCharCount: document.getElementById('editor-char-count'),
+        outputScroll: document.getElementById('output-scroll'),
+        previewStage: document.getElementById('preview-stage'),
+        btnPaste: document.getElementById('btn-paste'),
+        btnBlank: document.getElementById('btn-blank'),
+        btnSample: document.getElementById('btn-sample'),
+        btnClear: document.getElementById('btn-clear'),
+        btnPrevPage: document.getElementById('btn-prev-page'),
+        btnNextPage: document.getElementById('btn-next-page'),
+        pageReadout: document.getElementById('page-readout'),
+        btnZoomOut: document.getElementById('btn-zoom-out'),
+        btnZoomFit: document.getElementById('btn-zoom-fit'),
+        btnZoomIn: document.getElementById('btn-zoom-in'),
+        btnOpenPdf: document.getElementById('btn-open-pdf'),
+        btnOpacityPop: document.getElementById('btn-opacity-pop'),
+        btnLangPop: document.getElementById('btn-lang-pop'),
+        btnWinMin: document.getElementById('btn-win-min'),
+        btnWinMax: document.getElementById('btn-win-max'),
+        btnWinClose: document.getElementById('btn-win-close'),
+        opacityPopover: document.getElementById('opacity-popover'),
+        opacityPctLbl: document.getElementById('opacity-pct-lbl'),
+        opacitySlider: document.getElementById('glass-opacity-slider'),
+        btnResetOpacity: document.getElementById('btn-reset-opacity'),
+        langPopover: document.getElementById('lang-popover'),
+        toastBanner: document.getElementById('toast-banner'),
+        toastText: document.getElementById('toast-text'),
+        toastOpenFolder: document.getElementById('toast-open-folder'),
+        btnRender: document.getElementById('btn-render'),
+        btnRenderLabel: document.getElementById('btn-render-label'),
+        btnExport: document.getElementById('btn-export'),
+        btnGlyphs: document.getElementById('btn-glyphs'),
+        missingBadge: document.getElementById('missing-badge'),
+        segPaper: document.getElementById('seg-paper'),
+        segTypo: document.getElementById('seg-typo'),
+        btnReroll: document.getElementById('btn-reroll'),
+        fontSlider: document.getElementById('font-slider'),
+        fontValLbl: document.getElementById('font-val-lbl'),
+        spacingSlider: document.getElementById('spacing-slider'),
+        spacingValLbl: document.getElementById('spacing-val-lbl'),
+        cleanAiChk: document.getElementById('clean-ai-chk'),
+        statusDot: document.getElementById('status-dot'),
+        statsPill: document.getElementById('stats-pill'),
+        footerStatus: document.getElementById('footer-status'),
+        glyphModal: document.getElementById('glyph-modal'),
+        btnCloseModal: document.getElementById('btn-close-modal'),
+        step1MissHdr: document.getElementById('step1-miss-hdr'),
+        missingChipsWrap: document.getElementById('missing-chips-wrap'),
+        extraTokensInput: document.getElementById('extra-tokens-input'),
+        glyphGallery: document.getElementById('glyph-gallery'),
+        replaceChk: document.getElementById('replace-chk'),
+        btnGenTemplate: document.getElementById('btn-gen-template'),
+        btnOpenPatchPdf: document.getElementById('btn-open-patch-pdf'),
+        btnOpenPatchesDir: document.getElementById('btn-open-patches-dir'),
+        genStatusLbl: document.getElementById('gen-status-lbl'),
+        dropZone: document.getElementById('drop-zone'),
+        dropTitle: document.getElementById('drop-title'),
+        dropSub: document.getElementById('drop-sub'),
+        importStatusBox: document.getElementById('import-status-box'),
+      };
+
+      function t(key, params = {}) {
+        const dict = I18N[state.lang] || I18N['en'];
+        let str = dict[key] ?? I18N['en'][key] ?? key;
+        for (const [k, v] of Object.entries(params)) {
+          str = str.replaceAll(`{${k}}`, String(v));
+        }
+        return str;
+      }
+
+      /* ---------- Range Slider Track Fill ---------- */
+      function updateSliderTrack(sliderEl) {
+        if (!sliderEl) return;
+        const min = Number(sliderEl.min || 0);
+        const max = Number(sliderEl.max || 100);
+        const val = Number(sliderEl.value || 0);
+        const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+        sliderEl.style.setProperty('--fill-pct', `${Math.max(0, Math.min(100, pct)).toFixed(2)}%`);
+      }
+
+      /* ---------- Editor Char Counter ---------- */
+      function updateCharCount() {
+        const len = el.answerInput.value.length;
+        el.editorCharCount.textContent = t('chars_unit', { n: len.toLocaleString() });
+      }
+
+      /* ---------- Chrome Translucency Real-Time Control ---------- */
+      function applyGlassOpacity(pct, persist = true) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        state.glassOpacity = clamped;
+        el.opacitySlider.value = String(clamped);
+        updateSliderTrack(el.opacitySlider);
+        el.opacityPctLbl.textContent = `${clamped}%`;
+
+        let alpha, blur;
+        if (clamped <= 35) {
+          const k = clamped / 35;
+          alpha = 0.64 + (0.80 - 0.64) * k;
+          blur = 10 + (20 - 10) * k;
+        } else {
+          const k = (clamped - 35) / 65;
+          alpha = 0.80 + (0.98 - 0.80) * k;
+          blur = 20 + (32 - 20) * k;
+        }
+
+        const root = document.documentElement.style;
+        root.setProperty('--chrome-alpha', alpha.toFixed(3));
+        root.setProperty('--chrome-blur', `${blur.toFixed(1)}px`);
+
+        if (persist) safeStorageSet('hs_glass_opacity', clamped);
+      }
+
+      /* ---------- Segmented Controls & Elastic Thumb ---------- */
+      function updateSegmentThumb(segEl) {
+        if (!segEl) return;
+        const thumb = segEl.querySelector('.seg-thumb');
+        const activeBtn = segEl.querySelector('.seg-btn.active');
+        if (!thumb || !activeBtn) return;
+        const pad = parseFloat(getComputedStyle(segEl).paddingLeft) || 2;
+        const left = activeBtn.offsetLeft;
+        const width = activeBtn.offsetWidth;
+        if (width <= 0) return;
+        thumb.style.width = `${width}px`;
+        thumb.style.transform = `translateX(${left - pad}px)`;
+      }
+
+      function setSegmentValue(segEl, value, triggerThumb = true) {
+        segEl.dataset.value = String(value);
+        segEl.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.val === String(value));
+        });
+        if (triggerThumb) requestAnimationFrame(() => updateSegmentThumb(segEl));
+      }
+
+      function repositionAllThumbs() {
+        updateSegmentThumb(el.segPaper);
+        updateSegmentThumb(el.segTypo);
+      }
+
+      /* ---------- Status & I18N Application ---------- */
+      function setStatus(key, params = {}, tone = 'ready') {
+        state.lastStatusKey = key;
+        state.lastStatusParams = params;
+        state.lastStatusTone = tone;
+        const text = t(key, params);
+        el.footerStatus.textContent = text;
+        el.footerStatus.title = text;
+        el.statusDot.className = 'status-dot' + (tone === 'busy' ? ' busy' : tone === 'err' ? ' err' : '');
+      }
+
+      function refreshStatsPill() {
+        if (!state.lastStats) {
+          el.statsPill.className = 'stats-pill';
+          el.statsPill.textContent = t('stats_idle');
+          el.statsPill.title = t('stats_idle');
+          return;
+        }
+        const { pageCount, hitRatePct, missCount } = state.lastStats;
+        if (missCount === 0) {
+          el.statsPill.className = 'stats-pill good';
+          el.statsPill.textContent = t('stats_good', { pages: pageCount, hit: hitRatePct.toFixed(1) });
+          el.statsPill.title = t('stats_good_full', { pages: pageCount, hit: hitRatePct.toFixed(1) });
+        } else {
+          el.statsPill.className = 'stats-pill warn';
+          el.statsPill.textContent = t('stats_warn', { pages: pageCount, hit: hitRatePct.toFixed(1), miss: missCount });
+          el.statsPill.title = t('stats_warn_full', { pages: pageCount, hit: hitRatePct.toFixed(1), miss: missCount });
+        }
+      }
+
+      function applyLanguage(lang, persist = true) {
+        state.lang = I18N[lang] ? lang : 'en';
+        document.documentElement.lang = state.lang;
+        if (persist) safeStorageSet('hs_lang', state.lang);
+
+        document.querySelectorAll('[data-i18n]').forEach((node) => {
+          const key = node.getAttribute('data-i18n');
+          if (key) node.textContent = t(key);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
+          const key = node.getAttribute('data-i18n-placeholder');
+          if (key) {
+            let text = t(key);
+            if (isMacOS && key === 'answer_placeholder') {
+              text = text.replace(/Ctrl\+V/g, '⌘V');
+            }
+            node.setAttribute('placeholder', text);
+          }
+        });
+        document.querySelectorAll('.kbd-hint').forEach((node) => {
+          node.textContent = isMacOS ? '⌘Enter' : 'Ctrl+Enter';
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach((node) => {
+          const key = node.getAttribute('data-i18n-title');
+          if (key) node.setAttribute('title', t(key));
+        });
+
+        el.btnLangPop.textContent = t('lang_badge');
+        updateMaxButtonIcon();
+        document.querySelectorAll('.lang-item').forEach((item) => {
+          item.classList.toggle('active', item.dataset.lang === state.lang);
+        });
+
+        el.btnRenderLabel.textContent = state.isRendering ? t('btn_rendering') : t('btn_render');
+        updateCharCount();
+        setStatus(state.lastStatusKey, state.lastStatusParams, state.lastStatusTone);
+        refreshStatsPill();
+
+        if (state.pages.length > 0) {
+          document.querySelectorAll('.page-caption').forEach((cap, idx) => {
+            cap.textContent = t('page_caption', { n: idx + 1 });
+          });
+        } else {
+          renderEmptyStage(state.emptyDescKey);
+        }
+
+        if (state.modalOpen) {
+          updateMissingHeaderText();
+          if (state.genStatusState) {
+            el.genStatusLbl.textContent = t(state.genStatusState.key, state.genStatusState.params);
+          }
+          if (state.importStatusState) {
+            el.importStatusBox.textContent = t(state.importStatusState.key, state.importStatusState.params);
+          }
+        }
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(repositionAllThumbs);
+        });
+      }
+
+      /* ---------- Popovers Positioning & Toggle ---------- */
+      function closePopovers() {
+        el.opacityPopover.classList.remove('open');
+        el.langPopover.classList.remove('open');
+      }
+
+      function openPopoverAnchored(popEl, btnEl) {
+        const wasOpen = popEl.classList.contains('open');
+        closePopovers();
+        if (wasOpen) return;
+        const rect = btnEl.getBoundingClientRect();
+        const popWidth = popEl.offsetWidth || 220;
+        const rightGap = Math.max(12, window.innerWidth - rect.right);
+        const clampedRight = Math.min(rightGap, window.innerWidth - popWidth - 12);
+        popEl.style.right = `${clampedRight}px`;
+        popEl.style.top = `${rect.bottom + 8}px`;
+        popEl.classList.add('open');
+      }
+
+      /* ---------- Toast ---------- */
+      let toastTimer = null;
+      let toastFolderPath = '';
+      function showToast(message, folderPath = '') {
+        clearTimeout(toastTimer);
+        el.toastText.textContent = message;
+        toastFolderPath = folderPath;
+        el.toastOpenFolder.style.display = folderPath ? 'inline-flex' : 'none';
+        el.toastBanner.classList.add('show');
+        toastTimer = setTimeout(() => {
+          el.toastBanner.classList.remove('show');
+        }, 5600);
+      }
+
+      /* ---------- Missing Badge & Render Options ---------- */
+      function updateMissingBadge(tokens) {
+        state.missingTokens = tokens || [];
+        const cnt = state.missingTokens.length;
+        el.missingBadge.textContent = String(cnt);
+        el.missingBadge.classList.toggle('hidden', cnt <= 0);
+      }
+
+      function currentOptions() {
+        return {
+          paper_style: state.paperStyle,
+          typos: state.typos,
+          clean_ai: state.cleanAi,
+          font_scale_pct: state.fontScalePct,
+          line_spacing_pct: state.lineSpacingPct,
+          seed: state.seed,
+        };
+      }
+
+      /* ---------- Preview Rendering & Zoom/Pagination ---------- */
+      function computeTargetPageWidth() {
+        const viewportW = el.outputScroll.clientWidth - 64;
+        const baseFit = Math.max(300, Math.min(720, viewportW));
+        return Math.round(baseFit * state.zoomRatio);
+      }
+
+      function applyPageWidths() {
+        const w = computeTargetPageWidth();
+        document.querySelectorAll('.page-sheet').forEach((img) => {
+          img.style.width = `${w}px`;
+        });
+      }
+
+      function updatePageReadout() {
+        const cnt = state.pages.length;
+        const cur = cnt > 0 ? state.currentPage + 1 : 0;
+        el.pageReadout.textContent = `${cur} / ${cnt}`;
+        el.btnPrevPage.disabled = cur <= 1;
+        el.btnNextPage.disabled = cur === 0 || cur >= cnt;
+      }
+
+      function syncEmptyPaperPattern() {
+        const sheet = el.previewStage.querySelector('.a4-empty-sheet');
+        if (sheet) sheet.dataset.paper = state.paperStyle;
+      }
+
+      function renderEmptyStage(descKey = 'empty_desc') {
+        state.pages = [];
+        state.currentPage = 0;
+        state.emptyDescKey = descKey;
+        el.previewStage.classList.add('is-empty');
+        el.previewStage.innerHTML = `
+          <div class="a4-empty-sheet" data-paper="${state.paperStyle}">
+            <div class="a4-empty-content">
+              <div class="a4-empty-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+                  <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+                  <path d="M2 2l7.586 7.586"/>
+                </svg>
+              </div>
+              <div class="a4-empty-title" data-i18n="empty_title">${t('empty_title')}</div>
+              <div class="a4-empty-desc" data-i18n="${descKey}">${t(descKey)}</div>
+              <div class="a4-empty-shortcut">
+                <kbd>Ctrl</kbd><span>+</span><kbd>Enter</kbd>
+                <span data-i18n="empty_shortcut_suffix">${t('empty_shortcut_suffix')}</span>
+              </div>
+            </div>
+          </div>`;
+        updatePageReadout();
+      }
+
+      function renderPages(dataUrls) {
+        state.pages = dataUrls || [];
+        if (state.pages.length === 0) {
+          renderEmptyStage('empty_desc');
+          return;
+        }
+        el.previewStage.classList.remove('is-empty');
+        state.currentPage = Math.min(state.currentPage, state.pages.length - 1);
+        const targetW = computeTargetPageWidth();
+        el.previewStage.innerHTML = '';
+        state.pages.forEach((src, idx) => {
+          const frame = document.createElement('div');
+          frame.className = 'page-frame';
+          frame.dataset.pageIndex = String(idx);
+
+          const img = document.createElement('img');
+          img.className = 'page-sheet';
+          img.src = src;
+          img.style.width = `${targetW}px`;
+          img.alt = `Page ${idx + 1}`;
+
+          const cap = document.createElement('div');
+          cap.className = 'page-caption';
+          cap.textContent = t('page_caption', { n: idx + 1 });
+
+          frame.appendChild(img);
+          frame.appendChild(cap);
+          el.previewStage.appendChild(frame);
+        });
+        updatePageReadout();
+      }
+
+      function scrollToPage(index) {
+        if (index < 0 || index >= state.pages.length) return;
+        state.currentPage = index;
+        updatePageReadout();
+        const frame = el.previewStage.querySelector(`.page-frame[data-page-index="${index}"]`);
+        if (frame) {
+          const offset = frame.offsetTop - 24;
+          el.outputScroll.scrollTo({ top: Math.max(0, offset), behavior: 'smooth' });
+        }
+      }
+
+      /* ---------- Backend Calls via pywebview.api ---------- */
+      function apiReady() {
+        return window.pywebview && window.pywebview.api;
+      }
+
+      let scanTimer = null;
+      function schedulePreflightScan() {
+        clearTimeout(scanTimer);
+        scanTimer = setTimeout(async () => {
+          if (!apiReady()) return;
+          try {
+            const res = await window.pywebview.api.preflight_scan(el.answerInput.value, currentOptions());
+            updateMissingBadge(res.missing_tokens || []);
+          } catch (_) {}
+        }, 450);
+      }
+
+      async function triggerRender() {
+        if (!apiReady() || state.isRendering) return;
+        const text = el.answerInput.value;
+        if (!text.trim()) {
+          renderEmptyStage('empty_need_input');
+          setStatus('status_empty_left', {}, 'ready');
+          return;
+        }
+
+        state.isRendering = true;
+        el.btnRender.disabled = true;
+        el.btnRenderLabel.textContent = t('btn_rendering');
+        setStatus('status_rendering', {}, 'busy');
+
+        try {
+          const res = await window.pywebview.api.render_preview(text, currentOptions());
+          if (!res || !res.ok) {
+            if (res && res.aborted) {
+              setStatus('status_aborted', {}, 'err');
+            } else {
+              setStatus('status_render_err', { err: (res && res.error) || 'Unknown' }, 'err');
+            }
+            return;
+          }
+          el.btnOpenPdf.disabled = !res.pdf_exists;
+          updateMissingBadge(res.missing_tokens || []);
+          renderPages(res.pages || []);
+          state.lastStats = {
+            pageCount: res.page_count,
+            hitRatePct: res.hit_rate_pct,
+            missCount: (res.missing_tokens || []).length,
+          };
+          refreshStatsPill();
+          setStatus('status_render_done', { pages: res.page_count, lines: res.lines_rendered }, 'ready');
+        } catch (err) {
+          setStatus('status_render_err', { err: String(err) }, 'err');
+        } finally {
+          state.isRendering = false;
+          el.btnRender.disabled = false;
+          el.btnRenderLabel.textContent = t('btn_render');
+        }
+      }
+
+      /* ---------- Glyph Management Modal ---------- */
+      function updateMissingHeaderText() {
+        const cnt = state.missingTokens.length;
+        el.step1MissHdr.textContent = cnt > 0 ? t('step1_miss_some', { n: cnt }) : t('step1_miss_none');
+      }
+
+      function renderMissingChips(tokens) {
+        el.missingChipsWrap.innerHTML = '';
+        if (!tokens || tokens.length === 0) {
+          el.missingChipsWrap.style.display = 'none';
+          return;
+        }
+        el.missingChipsWrap.style.display = 'flex';
+        tokens.slice(0, 20).forEach(([tok, cnt]) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'token-chip checked';
+          chip.dataset.token = tok;
+          const dispTok = tok === ' ' ? t('chip_space') : tok;
+          chip.textContent = t('chip_count', { tok: dispTok, cnt });
+          chip.addEventListener('click', () => chip.classList.toggle('checked'));
+          el.missingChipsWrap.appendChild(chip);
+        });
+      }
+
+      function renderGlyphGallery(items) {
+        el.glyphGallery.innerHTML = '';
+        if (!items || items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'step-sub';
+          empty.style.gridColumn = '1 / -1';
+          empty.textContent = t('gallery_empty');
+          el.glyphGallery.appendChild(empty);
+          return;
+        }
+        items.forEach((item) => {
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'gallery-tile';
+          tile.title = t('gallery_tip', { tok: item.token, cnt: item.variant_count });
+
+          if (item.thumb) {
+            const img = document.createElement('img');
+            img.src = item.thumb;
+            img.alt = item.token;
+            tile.appendChild(img);
+          }
+          const lbl = document.createElement('span');
+          lbl.textContent = item.token;
+          tile.appendChild(lbl);
+
+          tile.addEventListener('click', () => {
+            const cur = el.extraTokensInput.value.trim().split(/\s+/).filter(Boolean);
+            if (!cur.includes(item.token)) {
+              cur.push(item.token);
+              el.extraTokensInput.value = cur.join(' ');
+            }
+            el.replaceChk.checked = true;
+          });
+          el.glyphGallery.appendChild(tile);
+        });
+      }
+
+      async function openGlyphModal() {
+        if (!apiReady()) return;
+        state.modalOpen = true;
+        el.glyphModal.classList.add('open');
+        const data = await window.pywebview.api.get_glyph_dialog_data(el.answerInput.value, currentOptions());
+        updateMissingBadge(data.missing_tokens || []);
+        updateMissingHeaderText();
+        renderMissingChips(data.missing_tokens || []);
+        renderGlyphGallery(data.gallery || []);
+        el.btnOpenPatchPdf.disabled = !data.custom_pdf_exists;
+
+        if (data.custom_pdf_exists && data.custom_layout_exists) {
+          el.genStatusLbl.style.color = '#0071E3';
+          state.genStatusState = { key: 'gen_existing_tpl', params: {} };
+          el.genStatusLbl.textContent = t('gen_existing_tpl');
+        } else {
+          state.genStatusState = null;
+          el.genStatusLbl.textContent = '';
+        }
+
+        el.importStatusBox.className = 'import-status-box';
+        state.importStatusState = { key: 'import_tip', params: {} };
+        el.importStatusBox.textContent = t('import_tip');
+      }
+
+      function closeGlyphModal() {
+        state.modalOpen = false;
+        el.glyphModal.classList.remove('open');
+      }
+
+      function collectRequestedTokens() {
+        const tokens = [];
+        el.missingChipsWrap.querySelectorAll('.token-chip.checked').forEach((chip) => {
+          const tok = chip.dataset.token;
+          if (tok && !tokens.includes(tok)) tokens.push(tok);
+        });
+        const extra = el.extraTokensInput.value.trim().split(/\s+/).filter(Boolean);
+        extra.forEach((tok) => {
+          if (!tokens.includes(tok)) tokens.push(tok);
+        });
+        return tokens;
+      }
+
+      function handlePatchImportResult(res) {
+        el.dropZone.classList.remove('busy');
+        el.dropTitle.textContent = t('drop_title');
+        el.dropSub.textContent = t('drop_sub');
+
+        if (!res) return;
+        if (res.cancelled) return;
+        if (res.missing_layout) {
+          el.importStatusBox.className = 'import-status-box warn';
+          state.importStatusState = { key: 'import_no_layout', params: {} };
+          el.importStatusBox.textContent = t('import_no_layout');
+          return;
+        }
+        if (!res.ok) {
+          el.importStatusBox.className = 'import-status-box err';
+          state.importStatusState = { key: 'import_fail', params: { err: res.error || 'Unknown' } };
+          el.importStatusBox.textContent = t('import_fail', state.importStatusState.params);
+          return;
+        }
+        if (res.variants_added === 0) {
+          el.importStatusBox.className = 'import-status-box warn';
+          state.importStatusState = { key: 'import_no_ink', params: { pages: res.pages_processed } };
+          el.importStatusBox.textContent = t('import_no_ink', state.importStatusState.params);
+          return;
+        }
+
+        const rep = res.replaced_tokens && res.replaced_tokens.length
+          ? t('import_rep_note', { list: res.replaced_tokens.join(', ') })
+          : '';
+        const warn = res.warnings && res.warnings.length
+          ? t('import_warn_note', { list: res.warnings.join('; ') })
+          : '';
+        el.importStatusBox.className = 'import-status-box ok';
+        state.importStatusState = {
+          key: 'import_ok',
+          params: {
+            aligned: res.aligned_pages,
+            pages: res.pages_processed,
+            tokens: (res.tokens_updated || []).length,
+            added: res.variants_added,
+            rep,
+            warn,
+          },
+        };
+        el.importStatusBox.textContent = t('import_ok', state.importStatusState.params);
+
+        window.pywebview.api.get_glyph_dialog_data(el.answerInput.value, currentOptions()).then((data) => {
+          updateMissingBadge(data.missing_tokens || []);
+          updateMissingHeaderText();
+          renderMissingChips(data.missing_tokens || []);
+          renderGlyphGallery(data.gallery || []);
+        });
+        if (el.answerInput.value.trim()) {
+          triggerRender();
+        }
+      }
+
+      function updateMaxButtonIcon() {
+        el.btnWinMax.title = t(state.isMaximized ? 'tip_win_restore' : 'tip_win_max');
+        el.btnWinMax.innerHTML = state.isMaximized
+          ? '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><rect x="1.8" y="3.6" width="6.4" height="6.4" rx="1.1"/><path d="M4.2 3.6V2.5A1 1 0 0 1 5.2 1.5h4.3a1 1 0 0 1 1 1v4.3a1 1 0 0 1-1 1H8.2"/></svg>'
+          : '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.3"/></svg>';
+      }
+
+      async function toggleWindowMaximize() {
+        if (!apiReady()) return;
+        const res = await window.pywebview.api.window_toggle_maximize();
+        state.isMaximized = Boolean(res && res.maximized);
+        updateMaxButtonIcon();
+        requestAnimationFrame(() => {
+          repositionAllThumbs();
+          if (state.fitMode && state.pages.length > 0) applyPageWidths();
+        });
+      }
+
+      /* ---------- Event Bindings ---------- */
+      function bindEvents() {
+        // Window chrome buttons
+        el.btnWinMin.addEventListener('click', () => apiReady() && window.pywebview.api.window_minimize());
+        el.btnWinMax.addEventListener('click', toggleWindowMaximize);
+        el.btnWinClose.addEventListener('click', async () => {
+          if (apiReady()) {
+            await window.pywebview.api.save_state({ draft_text: el.answerInput.value, ...currentOptions() });
+            await window.pywebview.api.window_close();
+          }
+        });
+        document.getElementById('brand-drag-area').addEventListener('dblclick', toggleWindowMaximize);
+        document.getElementById('top-drag-spacer-left').addEventListener('dblclick', toggleWindowMaximize);
+        document.getElementById('top-drag-spacer-right').addEventListener('dblclick', toggleWindowMaximize);
+
+        // Editor input & shortcuts
+        el.answerInput.addEventListener('input', () => {
+          updateCharCount();
+          schedulePreflightScan();
+        });
+        el.answerInput.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            triggerRender();
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !state.modalOpen && document.activeElement !== el.answerInput) {
+            e.preventDefault();
+            triggerRender();
+          }
+        });
+
+        el.btnPaste.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          const res = await window.pywebview.api.read_clipboard();
+          if (res && res.text) {
+            el.answerInput.value = res.text;
+            updateCharCount();
+            schedulePreflightScan();
+          }
+        });
+
+        el.btnBlank.addEventListener('click', () => {
+          const inp = el.answerInput;
+          const start = inp.selectionStart ?? inp.value.length;
+          const end = inp.selectionEnd ?? inp.value.length;
+          const insert = `\n${t('blank_snippet')}\n`;
+          inp.value = inp.value.slice(0, start) + insert + inp.value.slice(end);
+          inp.selectionStart = inp.selectionEnd = start + insert.length;
+          inp.focus();
+          updateCharCount();
+          schedulePreflightScan();
+        });
+
+        el.btnSample.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          const res = await window.pywebview.api.load_sample();
+          if (res && res.ok) {
+            el.answerInput.value = res.text;
+            updateCharCount();
+            setStatus('status_sample_loaded', {}, 'ready');
+            schedulePreflightScan();
+          }
+        });
+
+        el.btnClear.addEventListener('click', () => {
+          el.answerInput.value = '';
+          updateCharCount();
+          updateMissingBadge([]);
+          state.lastStats = null;
+          refreshStatsPill();
+          renderEmptyStage('empty_desc');
+          setStatus('status_cleared', {}, 'ready');
+        });
+
+        // Preview Pagination & Zoom
+        el.btnPrevPage.addEventListener('click', () => scrollToPage(state.currentPage - 1));
+        el.btnNextPage.addEventListener('click', () => scrollToPage(state.currentPage + 1));
+
+        el.outputScroll.addEventListener('scroll', () => {
+          if (state.pages.length === 0) return;
+          const mid = el.outputScroll.scrollTop + el.outputScroll.clientHeight * 0.42;
+          let best = 0;
+          el.previewStage.querySelectorAll('.page-frame').forEach((frame, idx) => {
+            if (frame.offsetTop <= mid) best = idx;
+          });
+          if (best !== state.currentPage) {
+            state.currentPage = best;
+            updatePageReadout();
+          }
+        });
+
+        el.btnZoomOut.addEventListener('click', () => {
+          state.fitMode = false;
+          state.zoomRatio = Math.max(0.45, +(state.zoomRatio / 1.15).toFixed(3));
+          applyPageWidths();
+        });
+        el.btnZoomIn.addEventListener('click', () => {
+          state.fitMode = false;
+          state.zoomRatio = Math.min(2.4, +(state.zoomRatio * 1.15).toFixed(3));
+          applyPageWidths();
+        });
+        el.btnZoomFit.addEventListener('click', () => {
+          state.fitMode = true;
+          state.zoomRatio = 1.0;
+          applyPageWidths();
+        });
+        el.outputScroll.addEventListener('wheel', (e) => {
+          if (!e.ctrlKey && !e.metaKey) return;
+          e.preventDefault();
+          state.fitMode = false;
+          const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+          state.zoomRatio = Math.max(0.45, Math.min(2.4, +(state.zoomRatio * factor).toFixed(3)));
+          applyPageWidths();
+        }, { passive: false });
+
+        el.btnOpenPdf.addEventListener('click', () => apiReady() && window.pywebview.api.open_live_pdf());
+
+        // Translucency & Language Popovers
+        el.btnOpacityPop.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPopoverAnchored(el.opacityPopover, el.btnOpacityPop);
+        });
+        el.btnLangPop.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPopoverAnchored(el.langPopover, el.btnLangPop);
+        });
+        el.opacityPopover.addEventListener('click', (e) => e.stopPropagation());
+        el.langPopover.addEventListener('click', (e) => e.stopPropagation());
+
+        document.addEventListener('click', () => closePopovers());
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closePopovers();
+            if (state.modalOpen) closeGlyphModal();
+          }
+        });
+
+        el.opacitySlider.addEventListener('input', (e) => {
+          applyGlassOpacity(Number(e.target.value), true);
+        });
+        el.btnResetOpacity.addEventListener('click', () => {
+          applyGlassOpacity(35, true);
+        });
+
+        el.langPopover.querySelectorAll('.lang-item').forEach((item) => {
+          item.addEventListener('click', () => {
+            applyLanguage(item.dataset.lang, true);
+            closePopovers();
+          });
+        });
+
+        // Inspector Controls
+        el.btnRender.addEventListener('click', triggerRender);
+        el.btnReroll.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          const res = await window.pywebview.api.reroll_seed();
+          if (res && res.seed) state.seed = res.seed;
+          triggerRender();
+        });
+
+        el.btnExport.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          if (!el.answerInput.value.trim()) {
+            showToast(t('status_export_need_text'));
+            return;
+          }
+          const res = await window.pywebview.api.export_pdf(el.answerInput.value, currentOptions());
+          if (!res || res.cancelled) return;
+          if (!res.ok) {
+            showToast(t('status_export_err', { err: res.error || 'Unknown' }));
+            return;
+          }
+          setStatus('status_export_done', { file: res.filename, pages: res.page_count }, 'ready');
+          showToast(t('status_export_done', { file: res.filename, pages: res.page_count }), res.dir_path);
+        });
+
+        el.toastOpenFolder.addEventListener('click', () => {
+          if (apiReady() && toastFolderPath) {
+            window.pywebview.api.open_folder(toastFolderPath);
+          }
+        });
+
+        el.segPaper.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.paperStyle = btn.dataset.val;
+            setSegmentValue(el.segPaper, state.paperStyle, true);
+            syncEmptyPaperPattern();
+          });
+        });
+
+        el.segTypo.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.typos = Number(btn.dataset.val);
+            setSegmentValue(el.segTypo, state.typos, true);
+          });
+        });
+
+        el.fontSlider.addEventListener('input', (e) => {
+          state.fontScalePct = Number(e.target.value);
+          el.fontValLbl.textContent = `${state.fontScalePct}%`;
+          updateSliderTrack(el.fontSlider);
+        });
+
+        el.spacingSlider.addEventListener('input', (e) => {
+          state.lineSpacingPct = Number(e.target.value);
+          el.spacingValLbl.textContent = `${state.lineSpacingPct}%`;
+          updateSliderTrack(el.spacingSlider);
+        });
+
+        el.cleanAiChk.addEventListener('change', (e) => {
+          state.cleanAi = Boolean(e.target.checked);
+        });
+
+        // Glyph Modal Events
+        el.btnGlyphs.addEventListener('click', openGlyphModal);
+        el.btnCloseModal.addEventListener('click', closeGlyphModal);
+        el.glyphModal.addEventListener('click', (e) => {
+          if (e.target === el.glyphModal) closeGlyphModal();
+        });
+
+        el.btnGenTemplate.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          const tokens = collectRequestedTokens();
+          if (tokens.length === 0) {
+            el.genStatusLbl.style.color = '#B25E00';
+            state.genStatusState = { key: 'gen_need_tokens', params: {} };
+            el.genStatusLbl.textContent = t('gen_need_tokens');
+            return;
+          }
+          const res = await window.pywebview.api.generate_patch_template(tokens);
+          if (res && res.ok) {
+            el.btnOpenPatchPdf.disabled = false;
+            el.genStatusLbl.style.color = '#146B2E';
+            state.genStatusState = {
+              key: 'gen_ok',
+              params: { file: res.filename, pages: res.page_count, slots: res.total_slots },
+            };
+            el.genStatusLbl.textContent = t('gen_ok', state.genStatusState.params);
+          } else {
+            el.genStatusLbl.style.color = '#B31B12';
+            state.genStatusState = { key: 'gen_fail', params: { err: (res && res.error) || 'Unknown' } };
+            el.genStatusLbl.textContent = t('gen_fail', state.genStatusState.params);
+          }
+        });
+
+        el.btnOpenPatchPdf.addEventListener('click', () => {
+          if (apiReady()) window.pywebview.api.open_custom_patch_pdf();
+        });
+
+        el.btnOpenPatchesDir.addEventListener('click', () => {
+          if (apiReady()) window.pywebview.api.open_patches_folder();
+        });
+
+        el.dropZone.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          el.dropZone.classList.add('busy');
+          el.dropTitle.textContent = t('drop_busy_title');
+          el.dropSub.textContent = t('drop_busy_sub');
+          const res = await window.pywebview.api.pick_and_import_patch_files(el.replaceChk.checked);
+          handlePatchImportResult(res);
+        });
+
+        el.dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          el.dropZone.classList.add('drag-over');
+        });
+        el.dropZone.addEventListener('dragleave', () => {
+          el.dropZone.classList.remove('drag-over');
+        });
+        el.dropZone.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          el.dropZone.classList.remove('drag-over');
+          if (!apiReady()) return;
+
+          const files = Array.from(e.dataTransfer?.files || []).filter((f) =>
+            /\.(pdf|png|jpg|jpeg)$/i.test(f.name)
+          );
+          if (files.length === 0) return;
+
+          el.dropZone.classList.add('busy');
+          el.dropTitle.textContent = t('drop_busy_title');
+          el.dropSub.textContent = t('drop_busy_sub');
+
+          const payload = await Promise.all(
+            files.map(
+              (f) =>
+                new Promise((resolve) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve({ name: f.name, data_b64: String(reader.result || '') });
+                  reader.readAsDataURL(f);
+                })
+            )
+          );
+          const res = await window.pywebview.api.import_dropped_patch_files(payload, el.replaceChk.checked);
+          handlePatchImportResult(res);
+        });
+
+        if (typeof ResizeObserver !== 'undefined') {
+          const segObserver = new ResizeObserver(() => {
+            requestAnimationFrame(repositionAllThumbs);
+          });
+          segObserver.observe(el.segPaper);
+          segObserver.observe(el.segTypo);
+
+          const stageObserver = new ResizeObserver(() => {
+            if (state.fitMode && state.pages.length > 0) applyPageWidths();
+          });
+          stageObserver.observe(el.outputScroll);
+        }
+
+        window.addEventListener('resize', () => {
+          repositionAllThumbs();
+          if (state.fitMode && state.pages.length > 0) applyPageWidths();
+        });
+      }
+
+      /* ---------- App Hydration ---------- */
+      let hydrated = false;
+      async function hydrateFromBackend() {
+        if (hydrated || !apiReady()) return;
+        hydrated = true;
+        try {
+          const init = await window.pywebview.api.get_initial_state();
+          el.answerInput.value = init.draft_text || '';
+          updateCharCount();
+          state.paperStyle = init.paper_style || 'ruled';
+          state.typos = Number(init.typos ?? 0);
+          state.cleanAi = Boolean(init.clean_ai ?? true);
+          state.fontScalePct = Number(init.font_scale_pct ?? 100);
+          state.lineSpacingPct = Number(init.line_spacing_pct ?? 100);
+          state.seed = Number(init.seed ?? 20261204);
+
+          setSegmentValue(el.segPaper, state.paperStyle, true);
+          setSegmentValue(el.segTypo, state.typos, true);
+          syncEmptyPaperPattern();
+
+          el.fontSlider.value = String(state.fontScalePct);
+          el.fontValLbl.textContent = `${state.fontScalePct}%`;
+          updateSliderTrack(el.fontSlider);
+
+          el.spacingSlider.value = String(state.lineSpacingPct);
+          el.spacingValLbl.textContent = `${state.lineSpacingPct}%`;
+          updateSliderTrack(el.spacingSlider);
+
+          el.cleanAiChk.checked = state.cleanAi;
+          el.btnOpenPdf.disabled = !init.live_pdf_exists;
+
+          updateMissingBadge(init.missing_tokens || []);
+          requestAnimationFrame(repositionAllThumbs);
+        } catch (err) {
+          setStatus('status_render_err', { err: String(err) }, 'err');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        updateSliderTrack(el.fontSlider);
+        updateSliderTrack(el.spacingSlider);
+        applyGlassOpacity(state.glassOpacity, false);
+        applyLanguage(state.lang, false);
+        bindEvents();
+        renderEmptyStage('empty_desc');
+        updateCharCount();
+        requestAnimationFrame(repositionAllThumbs);
+        if (apiReady()) hydrateFromBackend();
+      });
+
+      window.addEventListener('pywebviewready', () => {
+        hydrateFromBackend();
+      });
+    })();
+  </script>
+</body>
+</html>

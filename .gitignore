@@ -1,0 +1,37 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Personal handwriting samples, glyph slices & local data (NEVER commit)
+glyph_bank/
+glyph_metrics.json
+ink_profile.json
+filled_template.pdf
+reference_style.*
+references/
+patches/
+debug_extract/
+config/
+output/
+jobs/
+user_data/
+AGENTS.md
+
+# Packaging & release binaries (keep plain-text release guides for CI)
+build/
+dist/
+release/*
+!release/README.txt
+!release/README_macOS.txt
+*.zip
+*.exe
+*.dmg
+assets/app_icon.icns

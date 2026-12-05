@@ -1,0 +1,6 @@
+pymupdf
+numpy
+pillow
+scipy
+PySide6-Essentials
+pywebview
