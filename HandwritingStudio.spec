@@ -56,6 +56,9 @@ hiddenimports = [
 hiddenimports += collect_submodules('engine')
 
 if IS_WIN:
+    _win_cfg = os.path.join(ROOT_DIR, 'assets', 'HandwritingStudio.exe.config')
+    if os.path.exists(_win_cfg):
+        datas.append(('assets/HandwritingStudio.exe.config', '.'))
     datas += collect_data_files('clr_loader')
     datas += collect_data_files('pythonnet')
     binaries += collect_dynamic_libs('clr_loader')

@@ -57,6 +57,16 @@ from runtime_paths import (
 
 PROJECT_ROOT = get_bundle_root()
 
+if sys.platform == 'win32' and not os.environ.get('PYTHONNET_NETFX_CONFIG_FILE'):
+    for _cfg_cand in (
+        os.path.join(os.path.dirname(os.path.abspath(sys.executable)), 'HandwritingStudio.exe.config'),
+        get_resource_path('HandwritingStudio.exe.config'),
+        get_resource_path('assets', 'HandwritingStudio.exe.config'),
+    ):
+        if os.path.exists(_cfg_cand):
+            os.environ['PYTHONNET_NETFX_CONFIG_FILE'] = os.path.abspath(_cfg_cand)
+            break
+
 import pymupdf
 import webview
 

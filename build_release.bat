@@ -57,6 +57,10 @@ if not exist "%DIST_APP%\HandwritingStudio.exe" (
     exit /b 1
 )
 
+if exist "assets\HandwritingStudio.exe.config" (
+    copy /Y "assets\HandwritingStudio.exe.config" "%DIST_APP%\HandwritingStudio.exe.config" >nul
+)
+
 for %%D in ("user_data" "user_data\glyph_bank" "user_data\config" "user_data\output" "user_data\patches" "templates") do (
     if not exist "%DIST_APP%\%%~D" mkdir "%DIST_APP%\%%~D"
 )
