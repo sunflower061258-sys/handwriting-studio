@@ -218,6 +218,9 @@ class GlassApi:
         self.patches_dir = os.path.join(user_root, 'patches')
         self.custom_pdf_path = os.path.join(self.patches_dir, 'custom_patch_todo.pdf')
         self.custom_layout_path = os.path.join(self.patches_dir, 'custom_patch_layout.json')
+        self.user_templates_dir = os.path.join(user_root, 'templates')
+        self.starter_pdf_path = os.path.join(self.user_templates_dir, 'sampling_template.pdf')
+        self.starter_layout_path = os.path.join(self.user_templates_dir, 'template_layout.json')
 
         self._window: Any = None
         self._is_maximized = False
@@ -229,6 +232,7 @@ class GlassApi:
         self._last_export_dir = os.path.join(user_root, 'output')
         self._last_missing_tokens: List[Tuple[str, int]] = []
         self._preserved_geometry: Optional[List[int]] = None
+        self._onboarding_dismissed = False
 
     def attach_window(self, window: Any) -> None:
         self._window = window
@@ -390,7 +394,52 @@ class GlassApi:
         except OSError:
             return ''
 
+    def _resolve_bundled_template(self, filename: str) -> str:
+        """Locate a bundled template resource across dev, PyInstaller, and portable layouts."""
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        candidates = [
+            get_resource_path('templates', filename),
+            get_resource_path(filename),
+            os.path.join(exe_dir, filename),
+            os.path.join(exe_dir, 'templates', filename),
+        ]
+        for cand in candidates:
+            if cand and os.path.exists(cand):
+                return os.path.abspath(cand)
+        return ''
+
+    def _ensure_starter_template_files(self) -> Tuple[str, str]:
+        """Ensure starter 2-page sampling_template.pdf and template_layout.json exist in user templates dir."""
+        os.makedirs(self.user_templates_dir, exist_ok=True)
+        if not os.path.exists(self.starter_pdf_path):
+            bundled_pdf = self._resolve_bundled_template('sampling_template.pdf')
+            if bundled_pdf and os.path.abspath(bundled_pdf) != os.path.abspath(self.starter_pdf_path):
+                shutil.copy2(bundled_pdf, self.starter_pdf_path)
+            elif not os.path.exists(self.starter_pdf_path):
+                import generate_template as gt
+                fontname, fontfile = gt._resolve_ui_font()
+                gt.generate_sampling_template(self.starter_pdf_path, fontname, fontfile)
+
+        if not os.path.exists(self.starter_layout_path):
+            bundled_layout = self._resolve_bundled_template('template_layout.json')
+            if bundled_layout and os.path.abspath(bundled_layout) != os.path.abspath(self.starter_layout_path):
+                shutil.copy2(bundled_layout, self.starter_layout_path)
+
+        return self.starter_pdf_path, self.starter_layout_path
+
+    def _count_personal_glyphs(self) -> int:
+        """Return number of distinct tokens currently stored in the user's personal glyph bank."""
+        return len(list_glyph_bank_summary(
+            metrics_path=self.metrics_path,
+            base_dir=os.path.dirname(self.metrics_path),
+        ))
+
     def get_initial_state(self) -> Dict[str, Any]:
+        try:
+            self._ensure_starter_template_files()
+        except Exception:
+            pass
+
         draft_text = ''
         paper_style = 'ruled'
         typos = 0
@@ -411,6 +460,7 @@ class GlassApi:
                 line_spacing_pct = int(round(float(data.get('line_spacing_scale', 1.0)) * 100))
                 self._seed = int(data.get('seed', 20261204))
                 self._last_export_dir = data.get('last_export_dir', self._last_export_dir)
+                self._onboarding_dismissed = bool(data.get('onboarding_dismissed', False))
                 geom = data.get('geometry')
                 if isinstance(geom, list) and len(geom) == 4:
                     self._preserved_geometry = [int(v) for v in geom]
@@ -442,6 +492,10 @@ class GlassApi:
             except Exception:
                 missing_tokens = []
 
+        personal_glyph_count = self._count_personal_glyphs()
+        has_personal_glyphs = personal_glyph_count > 0
+        should_show_onboarding = (not has_personal_glyphs) and (not self._onboarding_dismissed)
+
         return {
             'draft_text': draft_text,
             'paper_style': paper_style,
@@ -452,6 +506,11 @@ class GlassApi:
             'seed': self._seed,
             'missing_tokens': missing_tokens,
             'live_pdf_exists': os.path.exists(self.live_pdf_path),
+            'has_personal_glyphs': has_personal_glyphs,
+            'personal_glyph_count': personal_glyph_count,
+            'should_show_onboarding': should_show_onboarding,
+            'starter_template_path': self.starter_pdf_path,
+            'starter_template_exists': os.path.exists(self.starter_pdf_path),
         }
 
     def save_state(self, state: Dict[str, Any]) -> Dict[str, Any]:
@@ -468,6 +527,8 @@ class GlassApi:
 
         if 'seed' in state and state['seed'] is not None:
             self._seed = int(state['seed'])
+        if 'onboarding_dismissed' in state:
+            self._onboarding_dismissed = bool(state['onboarding_dismissed'])
 
         payload: Dict[str, Any] = {
             'draft_text': str(state.get('draft_text', '')),
@@ -478,6 +539,7 @@ class GlassApi:
             'line_spacing_scale': round(float(state.get('line_spacing_pct', 100)) / 100.0, 2),
             'seed': self._seed,
             'last_export_dir': self._last_export_dir,
+            'onboarding_dismissed': self._onboarding_dismissed,
         }
         if existing_geom is not None:
             payload['geometry'] = existing_geom
@@ -626,6 +688,9 @@ class GlassApi:
             'gallery': gallery,
             'custom_pdf_exists': os.path.exists(self.custom_pdf_path),
             'custom_layout_exists': os.path.exists(self.custom_layout_path),
+            'personal_glyph_count': len(gallery),
+            'has_personal_glyphs': len(gallery) > 0,
+            'starter_template_exists': os.path.exists(self.starter_pdf_path),
         }
 
     def generate_patch_template(self, tokens: List[str]) -> Dict[str, Any]:
@@ -668,6 +733,7 @@ class GlassApi:
                 profile_path=self.profile_path,
                 replace_existing=bool(replace_existing),
             )
+            personal_glyph_count = self._count_personal_glyphs()
             return {
                 'ok': True,
                 'variants_added': int(result.variants_added),
@@ -676,6 +742,8 @@ class GlassApi:
                 'tokens_updated': list(result.tokens_updated),
                 'replaced_tokens': list(result.replaced_tokens),
                 'warnings': list(result.warnings),
+                'personal_glyph_count': personal_glyph_count,
+                'has_personal_glyphs': personal_glyph_count > 0,
             }
         except Exception as exc:
             return {'ok': False, 'error': str(exc)}
@@ -722,6 +790,152 @@ class GlassApi:
                     f.write(base64.b64decode(data_b64))
                 temp_paths.append(target)
             return self._run_patch_import(temp_paths, replace_existing)
+        except Exception as exc:
+            return {'ok': False, 'error': str(exc)}
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    # ------------------------------------------------------------------
+    # First-Time Onboarding & 2-Page Starter Template Center
+    # ------------------------------------------------------------------
+    def dismiss_onboarding(self, dismissed: bool = True) -> Dict[str, Any]:
+        self._onboarding_dismissed = bool(dismissed)
+        os.makedirs(os.path.dirname(self.state_path), exist_ok=True)
+        data: Dict[str, Any] = {}
+        if os.path.exists(self.state_path):
+            try:
+                with open(self.state_path, 'r', encoding='utf-8') as f:
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    data = loaded
+            except Exception:
+                data = {}
+        data['onboarding_dismissed'] = self._onboarding_dismissed
+        try:
+            with open(self.state_path, 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            return {'ok': True, 'onboarding_dismissed': self._onboarding_dismissed}
+        except OSError as exc:
+            return {'ok': False, 'error': str(exc)}
+
+    def open_starter_template(self) -> Dict[str, Any]:
+        try:
+            pdf_path, _ = self._ensure_starter_template_files()
+            return {'ok': _open_with_os(pdf_path), 'path': pdf_path, 'dir_path': self.user_templates_dir}
+        except Exception as exc:
+            return {'ok': False, 'error': str(exc)}
+
+    def save_starter_template_as(self) -> Dict[str, Any]:
+        try:
+            pdf_path, _ = self._ensure_starter_template_files()
+        except Exception as exc:
+            return {'ok': False, 'error': str(exc)}
+        if self._window is None:
+            return {'ok': False, 'error': 'Window unavailable'}
+        dlg_result = self._window.create_file_dialog(
+            _dialog_type('save'),
+            directory=os.path.expanduser('~'),
+            save_filename='sampling_template.pdf',
+            file_types=('PDF Files (*.pdf)',),
+        )
+        if not dlg_result:
+            return {'ok': False, 'cancelled': True}
+        target = str(dlg_result[0] if isinstance(dlg_result, (list, tuple)) else dlg_result)
+        if not target.lower().endswith('.pdf'):
+            target += '.pdf'
+        try:
+            os.makedirs(os.path.dirname(os.path.abspath(target)) or '.', exist_ok=True)
+            shutil.copy2(pdf_path, target)
+            return {
+                'ok': True,
+                'path': target,
+                'filename': os.path.basename(target),
+                'dir_path': os.path.dirname(os.path.abspath(target)),
+            }
+        except OSError as exc:
+            return {'ok': False, 'error': str(exc)}
+
+    def open_starter_templates_folder(self) -> Dict[str, Any]:
+        try:
+            self._ensure_starter_template_files()
+        except Exception:
+            os.makedirs(self.user_templates_dir, exist_ok=True)
+        return {'ok': _open_with_os(self.user_templates_dir), 'dir_path': self.user_templates_dir}
+
+    def _run_starter_import(self, paths: List[str], replace_existing: bool = True) -> Dict[str, Any]:
+        try:
+            _, layout_path = self._ensure_starter_template_files()
+        except Exception as exc:
+            return {'ok': False, 'error': str(exc)}
+        if not os.path.exists(layout_path):
+            return {'ok': False, 'error': 'Starter template_layout.json not found'}
+        try:
+            result = import_filled_patch(
+                paths,
+                layout_json_path=layout_path,
+                glyph_bank_dir=self.glyph_bank_dir,
+                metrics_path=self.metrics_path,
+                profile_path=self.profile_path,
+                replace_existing=bool(replace_existing),
+                template_kind='sampling',
+            )
+            if result.variants_added > 0:
+                self.dismiss_onboarding(True)
+            personal_glyph_count = self._count_personal_glyphs()
+            return {
+                'ok': True,
+                'variants_added': int(result.variants_added),
+                'pages_processed': int(result.pages_processed),
+                'aligned_pages': int(result.aligned_pages),
+                'tokens_updated': list(result.tokens_updated),
+                'replaced_tokens': list(result.replaced_tokens),
+                'warnings': list(result.warnings),
+                'personal_glyph_count': personal_glyph_count,
+                'has_personal_glyphs': personal_glyph_count > 0,
+            }
+        except Exception as exc:
+            return {'ok': False, 'error': str(exc)}
+
+    def pick_and_import_starter_template(self, replace_existing: bool = True) -> Dict[str, Any]:
+        if self._window is None:
+            return {'ok': False, 'error': 'Window unavailable'}
+        dlg_result = self._window.create_file_dialog(
+            _dialog_type('open'),
+            directory=self.user_templates_dir if os.path.exists(self.user_templates_dir) else self.project_root,
+            allow_multiple=True,
+            file_types=('PDF & Images (*.pdf;*.png;*.jpg;*.jpeg)',),
+        )
+        if not dlg_result:
+            return {'ok': False, 'cancelled': True}
+        paths = list(dlg_result) if isinstance(dlg_result, (list, tuple)) else [str(dlg_result)]
+        paths = [p for p in paths if p and os.path.exists(p)]
+        if not paths:
+            return {'ok': False, 'cancelled': True}
+        return self._run_starter_import(paths, replace_existing)
+
+    def import_dropped_starter_template(
+        self,
+        files_payload: List[Dict[str, str]],
+        replace_existing: bool = True,
+    ) -> Dict[str, Any]:
+        if not files_payload:
+            return {'ok': False, 'cancelled': True}
+
+        tmp_dir = os.path.join(self.patches_dir, '_tmp_drop', uuid.uuid4().hex[:8])
+        os.makedirs(tmp_dir, exist_ok=True)
+        temp_paths: List[str] = []
+        try:
+            for idx, item in enumerate(files_payload):
+                raw_name = os.path.basename(str(item.get('name', f'starter_{idx}.pdf')))
+                safe_name = ''.join(c for c in raw_name if c not in '<>:"/\\|?*') or f'starter_{idx}.pdf'
+                data_b64 = str(item.get('data_b64', ''))
+                if ',' in data_b64 and data_b64.startswith('data:'):
+                    data_b64 = data_b64.split(',', 1)[1]
+                target = os.path.join(tmp_dir, f'{idx}_{safe_name}')
+                with open(target, 'wb') as f:
+                    f.write(base64.b64decode(data_b64))
+                temp_paths.append(target)
+            return self._run_starter_import(temp_paths, replace_existing)
         except Exception as exc:
             return {'ok': False, 'error': str(exc)}
         finally:
@@ -860,9 +1074,27 @@ def _run_smoke_capture(window: Any, api: GlassApi, out_dir: str) -> None:
             raise RuntimeError('UI failed to hydrate initial sample text within 15s')
         time.sleep(0.8)
 
+        ob_open = bool(window.evaluate_js("Boolean(document.getElementById('onboarding-modal')?.classList.contains('open'))"))
+        report['onboarding_visible_on_first_run'] = ob_open
+
         shot1 = os.path.join(out_dir, '01_startup_en.png')
         ok1, mode1 = _capture_webview_png(window, shot1)
         report['screenshots']['01_startup_en.png'] = {'ok': ok1, 'mode': mode1}
+
+        if ob_open:
+            window.evaluate_js("document.getElementById('btn-ob-next').click()")
+            time.sleep(0.5)
+            shot1b = os.path.join(out_dir, '01b_onboarding_steps.png')
+            ok1b, mode1b = _capture_webview_png(window, shot1b)
+            report['screenshots']['01b_onboarding_steps.png'] = {'ok': ok1b, 'mode': mode1b}
+            window.evaluate_js("document.getElementById('btn-ob-skip').click()")
+            time.sleep(0.4)
+            report['onboarding_closed_after_skip'] = not bool(
+                window.evaluate_js("Boolean(document.getElementById('onboarding-modal')?.classList.contains('open'))")
+            )
+            report['starter_banner_visible'] = not bool(
+                window.evaluate_js("Boolean(document.getElementById('starter-banner')?.classList.contains('hidden'))")
+            )
 
         window.evaluate_js("document.getElementById('btn-render').click()")
         rendered_count = 0

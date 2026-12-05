@@ -2,22 +2,36 @@
 
 # Handwriting Studio
 
-**個人手寫字跡合成與 A4 物理紙張排版工作室**
+**個人真實手寫筆跡仿寫與 A4 物理紙張排版工作室**
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyWebView](https://img.shields.io/badge/PyWebView-Edge%20WebView2%20%7C%20WKWebView-0A6CFF)](https://pywebview.flowrl.com/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-1D1D1F)](https://github.com/)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-Handwriting Studio 能將 AI 產生或手動編寫的 Markdown + LaTeX 內容，排版轉換為自然逼真的 A4 向量手寫筆記 PDF（支援橫線、空白與點陣紙張）。專案採用零前端框架的單檔原生 Apple Atelier 介面，透過 `pywebview` 與 Python 手寫合成排版引擎前後端解耦。
+Handwriting Studio 的核心用途是**高還原仿寫你自己的真實手寫筆跡**：將 AI 產生或手動編寫的 Markdown + LaTeX 內容，直接轉換為自然逼真的 A4 手寫筆記 PDF（支援橫線、空白與點陣紙張）。
 
 ---
 
-## 應用程式預覽
+## 效果一覽（文字 / 公式 → 你的真實手寫筆跡）
 
-| 英文介面（English UI） | 繁體中文介面（Traditional Chinese UI） |
-| :---: | :---: |
-| ![Handwriting Studio 英文介面](docs/screenshots/hero-en.png) | ![Handwriting Studio 繁體中文介面](docs/screenshots/hero-tc.png) |
+![Handwriting Studio 實戰效果：左側輸入 Markdown 與 LaTeX 公式，中央直接渲染為個人真實手寫筆跡 A4 頁面](docs/screenshots/hero-showcase.png)
+
+*左側：貼入 Markdown 與 LaTeX 數學公式；中央：依 `sampling_template.pdf` 採集之個人筆跡所仿寫產生的 A4 手寫頁面。*
+
+---
+
+## 首次使用必看：3 步採集你的真實筆跡（務必完成）
+
+> [!IMPORTANT]
+> **為什麼第一次打開一定要先填 `sampling_template.pdf`？**
+> 基於隱私保護，發佈壓縮包內不含開發者個人筆跡，預設僅提供內建向量字跡供體驗。要讓軟體真正**仿寫你自己的字跡**，首次使用請務必填寫 2 頁 **`sampling_template.pdf`**！
+
+![首次啟動精靈與 2 頁空白手寫採樣範本](docs/screenshots/first-time-setup.png)
+
+1. **先選語言，再取得範本**：首次啟動會自動彈出引導卡片，**第一步先選擇介面語言**（`English` / `繁體中文` / `简体中文`），接著即可一鍵開啟 **`sampling_template.pdf`**（壓縮包最外層根目錄也直接附帶此檔案，無需進子目錄翻找）。
+2. **用深色筆書寫**：在 iPad（GoodNotes / Notability）、繪圖板或列印紙張上於青色框內自然書寫，務必保持頁面**四角黑色定位方塊**完整無遮擋。
+3. **拖回視窗自動切片入庫**：將寫好的 2 頁 PDF（或頁面圖片）直接拖回引導視窗（或 **管理字跡 / Glyphs** 視窗），軟體會自動對齊、去格線並完成個人字庫建立。
 
 ---
 
@@ -34,14 +48,14 @@ Handwriting Studio 能將 AI 產生或手動編寫的 Markdown + LaTeX 內容，
 ## 一般使用者快速開始
 
 1. **下載應用程式**：前往本專案的 [GitHub Releases](../../releases) 頁面下載對應系統的發佈檔：
-   - **Windows**：`HandwritingStudio_V2.1_Win64_Portable.zip`
-   - **macOS（Apple Silicon / Intel）**：`HandwritingStudio_V2.1_macOS_arm64.zip` 或 `.dmg`
+   - **Windows**：`HandwritingStudio_V2.4_Win64_Portable.zip`
+   - **macOS（Apple Silicon / Intel）**：`HandwritingStudio_V2.4_macOS_arm64.zip` 或 `.dmg`
 2. **解壓縮並啟動**：
    - **Windows**：請將整個壓縮包完整解壓縮至資料夾（切勿只拖出單一 `.exe` 執行），然後雙擊 `HandwritingStudio.exe`。
    - **macOS**：打開壓縮包或 `.dmg` 映像檔，將 `Handwriting Studio.app` 拖入「應用程式（Applications）」資料夾。
-3. **匯入個人手寫字跡（選用）**：
-   - 初次開啟即可直接使用內建向量筆跡輸出清晰 A4 手寫 PDF。
-   - 若要換成你自己的字跡，請在應用程式右上角開啟 **Glyphs（字跡庫）** 視窗（或直接使用 `templates/sampling_template.pdf`），使用深色筆在青色方格內書寫，務必保持頁面四角黑色定位方塊清潔無遮擋，完成後將檔案直接拖曳進視窗即可自動匯入。
+3. **完成 3 步筆跡採樣（強烈建議）**：
+   - 啟動引導精靈後先選擇語言，開啟根目錄或精靈內的 `sampling_template.pdf` 寫滿一次，再拖回視窗即可切換為你的真實筆跡。
+   - *（選用）* 若想先試玩介面與排版，也可先點擊「先用預設筆跡試用」，之後隨時透過頂部橫幅或 **管理字跡** 回來匯入。
 
 > [!IMPORTANT]
 > **Windows SmartScreen 藍框攔截放行提示**：由於開源免費軟體未使用付費商業憑證簽章，Windows 可能會跳出「Windows 已保護您的電腦」警示。請點擊視窗中的 **「其他資訊」** → **「仍要執行」** 即可正常啟動。

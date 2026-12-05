@@ -104,6 +104,7 @@ def ensure_user_data_dirs() -> str:
         'output',
         os.path.join('output', '_gui_preview'),
         'patches',
+        'templates',
     ):
         os.makedirs(os.path.join(root, rel), exist_ok=True)
     return root

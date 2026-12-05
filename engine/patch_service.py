@@ -213,6 +213,7 @@ def import_filled_patch(
     metrics_path: str = 'glyph_metrics.json',
     profile_path: str = 'ink_profile.json',
     replace_existing: bool = False,
+    template_kind: str = 'auto',
 ) -> PatchImportResult:
     """
     Align uploaded PDF/image pages against `layout_json_path`, slice written
@@ -232,9 +233,23 @@ def import_filled_patch(
     page_px = (int(layout['page_px'][0]), int(layout['page_px'][1]))
     fiducials_px = layout['fiducials_px']
 
-    # Support both custom patch format (`pages: [...]`) and template_layout.json (`patch_template` / `sampling_template`)
-    if 'pages' in layout:
+    # Support custom patch (`pages: [...]`) and canonical template_layout.json (`sampling_template` / `patch_template`)
+    if template_kind == 'sampling':
+        if 'sampling_template' not in layout:
+            raise ValueError('Missing sampling_template in layout JSON.')
+        page_specs = layout['sampling_template']['pages']
+    elif template_kind == 'patch':
+        if 'patch_template' not in layout:
+            raise ValueError('Missing patch_template in layout JSON.')
+        page_specs = [{'page': 1, 'boxes': layout['patch_template']['boxes']}]
+    elif template_kind == 'custom':
+        if 'pages' not in layout:
+            raise ValueError('Missing pages in custom patch layout JSON.')
         page_specs = layout['pages']
+    elif 'pages' in layout:
+        page_specs = layout['pages']
+    elif 'sampling_template' in layout:
+        page_specs = layout['sampling_template']['pages']
     elif 'patch_template' in layout:
         page_specs = [{'page': 1, 'boxes': layout['patch_template']['boxes']}]
     else:

@@ -1,4 +1,4 @@
-Handwriting Studio V2.1 (Windows Portable) - User Guide
+Handwriting Studio V2.4 (Windows Portable) - User Guide
 ========================================================
 
 1. Quick Start
@@ -14,14 +14,13 @@ Handwriting Studio V2.1 (Windows Portable) - User Guide
 - By default (when extracted to a writable folder such as Desktop or D:\), your personal glyph slices, settings, and preview cache are stored in the adjacent user_data\ folder so the entire app folder stays portable.
 - If placed in a read-only location (e.g., C:\Program Files), data is automatically saved to %APPDATA%\HandwritingStudio instead.
 
-4. First-Time Setup & Personal Handwriting Capture
-- Out-of-the-Box Mode: Personal author handwriting is excluded from this distribution. You can generate and export clean vector-handwritten PDFs immediately upon first launch.
-- Capturing Your Own Handwriting (Zero-Config Flow):
-  1. Paste an assignment in the editor (or click Sample) and click Glyphs in the right-side inspector.
-  2. Select missing tokens or type custom symbols/words, then click Generate Custom Patch PDF.
-  3. Fill inside the cyan boxes using dark ink on an iPad (GoodNotes / Notability), drawing tablet, or printed paper while keeping the 4 black corner alignment squares intact.
-  4. Drag and drop the filled PDF or page images onto the right card inside the Glyphs modal to slice and import automatically.
-- Blank full-alphabet templates are also included under templates\sampling_template.pdf and templates\patch_template.pdf.
+4. First-Time Setup & Personal Handwriting Capture (3 Steps)
+- Out-of-the-Box Mode: Personal author handwriting is excluded from this distribution. On first launch, a Setup Wizard guides you to choose your language and capture your own handwriting. You can also try the built-in vector ink immediately.
+- Capturing Your Own Handwriting (Starter 2-Page Template):
+  1. Open sampling_template.pdf right in this root folder (or click "Open Template PDF" inside the Setup Wizard / Glyphs modal).
+  2. Write cleanly inside the cyan boxes using dark ink on an iPad (GoodNotes / Notability), tablet, or printed paper while keeping the 4 black corner alignment squares uncovered.
+  3. Drag and drop the filled 2-page PDF or page images back into the Setup Wizard (or click "Import Filled 2-Page PDF" inside Glyphs).
+- For missing symbols later, open Glyphs in the right inspector to generate and import custom patch sheets (additional blank sheets are also under templates\).
 
 5. Windows SmartScreen Notice
 - Because this portable build is unsigned, Windows Defender SmartScreen may show "Windows protected your PC" on first launch.

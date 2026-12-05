@@ -1077,7 +1077,7 @@
 
     .modal-shell {
       width: min(960px, 94vw);
-      height: min(650px, 88vh);
+      height: min(700px, 90vh);
       border-radius: 14px;
       padding: 18px 20px;
       background: #FFFFFF;
@@ -1382,6 +1382,350 @@
       border-color: rgba(255, 59, 48, 0.35);
       color: #B31B12;
     }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- 6. First-Time Starter Banner & Onboarding Wizard ---------- */
+    .starter-banner {
+      margin: 14px 20px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(0, 113, 227, 0.08);
+      border: 1px solid rgba(0, 113, 227, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .starter-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 220px;
+      flex: 1;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .starter-banner-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(0, 113, 227, 0.14);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .starter-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .btn-compact-primary {
+      height: 28px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11.8px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+
+    .btn-compact-primary:hover { background: var(--accent-hover); }
+    .btn-compact-primary:active { transform: scale(0.98); }
+
+    .btn-compact-secondary {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(0, 0, 0, 0.11);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 11.8px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn-compact-secondary:hover {
+      background: #FAFAFC;
+      border-color: rgba(0, 0, 0, 0.16);
+    }
+
+    .starter-strip {
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: rgba(0, 113, 227, 0.06);
+      border: 1px solid rgba(0, 113, 227, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .starter-strip-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 240px;
+      flex: 1;
+    }
+
+    .starter-strip-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .starter-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(0, 113, 227, 0.12);
+      color: var(--accent);
+    }
+
+    .starter-pill.ready {
+      background: rgba(52, 199, 89, 0.15);
+      color: #146B2E;
+    }
+
+    .starter-strip-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    #onboarding-modal {
+      z-index: 120;
+    }
+
+    .ob-shell {
+      width: min(650px, 92vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 24px 26px;
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.09);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.24), 0 4px 16px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transform: scale(0.96) translateY(8px);
+      transition: transform 0.26s var(--spring);
+    }
+
+    #onboarding-modal.open .ob-shell {
+      transform: scale(1) translateY(0);
+    }
+
+    .ob-brand-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .ob-brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #1E88F5 0%, #0071E3 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(0, 113, 227, 0.28);
+    }
+
+    .ob-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .ob-sub {
+      font-size: 12.6px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      max-width: 520px;
+    }
+
+    .ob-lang-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 4px 0;
+    }
+
+    .ob-lang-card {
+      position: relative;
+      padding: 16px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(0, 0, 0, 0.10);
+      background: #F5F5F7;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+    }
+
+    .ob-lang-card:hover {
+      background: #EFEFF4;
+      border-color: rgba(0, 113, 227, 0.45);
+    }
+
+    .ob-lang-card.active {
+      background: rgba(0, 113, 227, 0.08);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12);
+    }
+
+    .ob-lang-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .ob-lang-native {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .ob-steps-hdr {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ob-step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ob-step-card {
+      border-radius: 11px;
+      padding: 12px 14px;
+      background: #F5F5F7;
+      border: 1px solid rgba(0, 0, 0, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ob-step-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .ob-step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .ob-step-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .ob-step-desc {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+      padding-left: 31px;
+    }
+
+    .ob-step-actions {
+      padding-left: 31px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ob-drop-zone {
+      margin-left: 31px;
+      min-height: 106px;
+      border-radius: 10px;
+      border: 1.5px dashed rgba(0, 113, 227, 0.42);
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px 16px;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .ob-drop-zone:hover,
+    .ob-drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(0, 113, 227, 0.04);
+    }
+
+    .ob-drop-zone.busy {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .ob-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    .ob-footer .btn-primary {
+      width: auto;
+      min-width: 144px;
+      padding: 0 18px;
+    }
   </style>
 </head>
 <body>
@@ -1487,6 +1831,21 @@
 
     <!-- Center Column: A4 Paper Preview Stage -->
     <section id="output-scroll" class="pane-stage">
+      <div id="starter-banner" class="starter-banner hidden">
+        <div class="starter-banner-left">
+          <span class="starter-banner-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+              <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+            </svg>
+          </span>
+          <span data-i18n="banner_starter_text"></span>
+        </div>
+        <div class="starter-banner-actions">
+          <button id="btn-banner-open-tpl" class="btn-compact-secondary" type="button" data-i18n="banner_btn_open"></button>
+          <button id="btn-banner-wizard" class="btn-compact-primary" type="button" data-i18n="banner_btn_setup"></button>
+        </div>
+      </div>
       <div id="preview-stage" class="preview-stage is-empty"></div>
     </section>
 
@@ -1639,6 +1998,20 @@
         <button id="btn-close-modal" class="btn-secondary" type="button" data-i18n="modal_close"></button>
       </div>
 
+      <div class="starter-strip">
+        <div class="starter-strip-info">
+          <div class="starter-strip-title">
+            <span data-i18n="starter_strip_title"></span>
+            <span id="starter-glyph-count" class="starter-pill"></span>
+          </div>
+        </div>
+        <div class="starter-strip-actions">
+          <button id="btn-modal-open-starter" class="btn-compact-secondary" type="button" data-i18n="starter_btn_open"></button>
+          <button id="btn-modal-save-starter" class="btn-compact-secondary" type="button" data-i18n="starter_btn_save"></button>
+          <button id="btn-modal-import-starter" class="btn-compact-primary" type="button" data-i18n="starter_btn_import"></button>
+        </div>
+      </div>
+
       <div class="modal-cols">
         <!-- Left Card: Step 1 -->
         <div class="modal-card">
@@ -1686,6 +2059,98 @@
           </div>
 
           <div id="import-status-box" class="import-status-box" data-i18n="import_tip"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Time Onboarding Wizard (Language First -> 3-Step Handwriting Setup) -->
+  <div id="onboarding-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="ob-shell">
+      <!-- Phase 1: Language Selection -->
+      <div id="ob-phase-lang">
+        <div class="ob-brand-head">
+          <div class="ob-brand-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+              <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+              <path d="M2 2l7.586 7.586"/>
+            </svg>
+          </div>
+          <div class="ob-title" data-i18n="ob_lang_title">Welcome to Handwriting Studio</div>
+          <div class="ob-sub" data-i18n="ob_lang_sub">Choose your language first, then set up your personal handwriting template in 3 simple steps.</div>
+        </div>
+
+        <div class="ob-lang-grid" style="margin-top: 16px;">
+          <button class="ob-lang-card" type="button" data-lang="en">
+            <span class="ob-lang-name">English</span>
+            <span class="ob-lang-native">English UI</span>
+          </button>
+          <button class="ob-lang-card" type="button" data-lang="zh-TW">
+            <span class="ob-lang-name">繁體中文</span>
+            <span class="ob-lang-native">Traditional Chinese</span>
+          </button>
+          <button class="ob-lang-card" type="button" data-lang="zh-CN">
+            <span class="ob-lang-name">简体中文</span>
+            <span class="ob-lang-native">Simplified Chinese</span>
+          </button>
+        </div>
+
+        <div class="ob-footer" style="margin-top: 14px;">
+          <button id="btn-ob-skip-lang" class="btn-compact-secondary" type="button" data-i18n="ob_btn_skip"></button>
+          <button id="btn-ob-next" class="btn-primary" type="button" data-i18n="ob_btn_next"></button>
+        </div>
+      </div>
+
+      <!-- Phase 2: 3-Step Template Setup -->
+      <div id="ob-phase-steps" class="hidden">
+        <div class="ob-steps-hdr">
+          <div>
+            <div class="modal-title" data-i18n="ob_steps_title"></div>
+            <div class="modal-sub" data-i18n="ob_steps_sub"></div>
+          </div>
+          <button id="btn-ob-back" class="btn-compact-secondary" type="button" data-i18n="ob_btn_back"></button>
+        </div>
+
+        <div class="ob-step-list" style="margin-top: 12px;">
+          <div class="ob-step-card">
+            <div class="ob-step-top">
+              <span class="ob-step-num">1</span>
+              <span class="ob-step-title" data-i18n="ob_s1_title"></span>
+            </div>
+            <div class="ob-step-desc" data-i18n="ob_s1_desc"></div>
+            <div class="ob-step-actions">
+              <button id="btn-ob-open-tpl" class="btn-compact-primary" type="button" data-i18n="ob_s1_open"></button>
+              <button id="btn-ob-save-tpl" class="btn-compact-secondary" type="button" data-i18n="ob_s1_save"></button>
+              <button id="btn-ob-open-tpl-dir" class="btn-compact-secondary" type="button" data-i18n="ob_s1_folder"></button>
+            </div>
+          </div>
+
+          <div class="ob-step-card">
+            <div class="ob-step-top">
+              <span class="ob-step-num">2</span>
+              <span class="ob-step-title" data-i18n="ob_s2_title"></span>
+            </div>
+            <div class="ob-step-desc" data-i18n="ob_s2_desc"></div>
+          </div>
+
+          <div class="ob-step-card">
+            <div class="ob-step-top">
+              <span class="ob-step-num">3</span>
+              <span class="ob-step-title" data-i18n="ob_s3_title"></span>
+            </div>
+            <div class="ob-step-desc" data-i18n="ob_s3_desc"></div>
+            <div id="ob-drop-zone" class="ob-drop-zone">
+              <div id="ob-drop-title" class="drop-title" data-i18n="ob_drop_title"></div>
+              <div id="ob-drop-sub" class="drop-sub" data-i18n="ob_drop_sub"></div>
+            </div>
+            <div id="ob-import-status" class="import-status-box" style="margin-left: 31px;" data-i18n="ob_import_tip"></div>
+          </div>
+        </div>
+
+        <div class="ob-footer" style="margin-top: 12px;">
+          <button id="btn-ob-skip" class="btn-compact-secondary" type="button" data-i18n="ob_btn_skip"></button>
+          <button id="btn-ob-finish" class="btn-primary hidden" type="button" data-i18n="ob_btn_finish"></button>
         </div>
       </div>
     </div>
@@ -1798,6 +2263,36 @@
           import_rep_note: '（其中覆盖重采：{list}）',
           import_warn_note: ' 注意：{list}',
           import_fail: '导入失败：{err}',
+          banner_starter_text: '当前使用默认向量笔迹。填写 2 页基础手写模板，即可高还原仿写你自己的真实笔迹！',
+          banner_btn_open: '打开基础模板 PDF',
+          banner_btn_setup: '3 步录入我的笔迹',
+          starter_strip_title: '首次必做：2 页基础手写模板（英文 / 数字 / 数学符号全集）',
+          starter_strip_sub_empty: '当前个人字库：0 个字符',
+          starter_strip_sub_ready: '已收录 {n} 个个人字符',
+          starter_btn_open: '打开模板 PDF',
+          starter_btn_save: '另存一份...',
+          starter_btn_import: '导入已填好的 2 页模板',
+          starter_saved_toast: '已将基础模板保存到 {file}',
+          ob_lang_title: '欢迎使用 Handwriting Studio · 个人笔迹仿写',
+          ob_lang_sub: '请先选择界面语言，随后只需 3 步录入你的手写模板，即可将任意文字与公式转换为你的真实笔迹。',
+          ob_btn_next: '下一步：设置笔迹模板 →',
+          ob_btn_back: '← 切换语言',
+          ob_steps_title: '第一步：录入你的个人笔迹（3 步完成）',
+          ob_steps_sub: '填写一次 2 页标准采集模板，软件之后就会始终按你的真实字迹来仿写排版。',
+          ob_s1_title: '获取 2 页空白手写模板（sampling_template.pdf）',
+          ob_s1_desc: '该模板也直接放在软件根目录，方便随时用 iPad、数位板或打印出来书写。',
+          ob_s1_open: '直接打开模板 PDF',
+          ob_s1_save: '另存到桌面 / iPad...',
+          ob_s1_folder: '打开模板文件夹',
+          ob_s2_title: '用深色笔迹书写，保留四角黑色定位方框',
+          ob_s2_desc: '在每个青色框内按日常习惯书写，尽量让字母底部贴近粉色参考线；请勿遮挡页面四角的黑色小方块。',
+          ob_s3_title: '把写好的 2 页模板拖回这里自动切图入库',
+          ob_s3_desc: '写完后导出为 PDF（2 页）或页面图片，拖到下方区域即可自动对齐并提取你的个人字库。',
+          ob_drop_title: '把填好的 2 页模板 PDF 或图片拖到这里',
+          ob_drop_sub: '支持 .pdf / .png / .jpg（也可以点击这里直接选择文件）',
+          ob_import_tip: '提示：如果手头暂时不方便写模板，也可以先跳过体验内置向量笔迹，随时点击顶部横幅或「管理字迹」回来录入。',
+          ob_btn_skip: '先用默认笔迹试玩（稍后再说）',
+          ob_btn_finish: '完成并开始仿写',
         },
         'zh-TW': {
           lang_badge: '繁',
@@ -1900,6 +2395,36 @@
           import_rep_note: '（其中覆蓋重採：{list}）',
           import_warn_note: ' 注意：{list}',
           import_fail: '匯入失敗：{err}',
+          banner_starter_text: '目前使用預設向量筆跡。填寫 2 頁基礎手寫範本，即可高還原仿寫你自己的真實筆跡！',
+          banner_btn_open: '開啟基礎範本 PDF',
+          banner_btn_setup: '3 步錄入我的筆跡',
+          starter_strip_title: '首次必做：2 頁基礎手寫範本（英文 / 數字 / 數學符號全集）',
+          starter_strip_sub_empty: '目前個人字庫：0 個字元',
+          starter_strip_sub_ready: '已收錄 {n} 個個人字元',
+          starter_btn_open: '開啟範本 PDF',
+          starter_btn_save: '另存新檔...',
+          starter_btn_import: '匯入已填好的 2 頁範本',
+          starter_saved_toast: '已將基礎範本儲存至 {file}',
+          ob_lang_title: '歡迎使用 Handwriting Studio · 個人筆跡仿寫',
+          ob_lang_sub: '請先選擇介面語言，接著只需 3 步錄入你的手寫範本，即可將任意文字與公式轉換為你的真實筆跡。',
+          ob_btn_next: '下一步：設定筆跡範本 →',
+          ob_btn_back: '← 切換語言',
+          ob_steps_title: '第一步：錄入你的個人筆跡（3 步完成）',
+          ob_steps_sub: '填寫一次 2 頁標準採樣範本，軟體之後就會始終依照你的真實字跡來仿寫排版。',
+          ob_s1_title: '取得 2 頁空白手寫範本（sampling_template.pdf）',
+          ob_s1_desc: '此範本也直接附在軟體根目錄，方便隨時用 iPad、繪圖板或列印出來書寫。',
+          ob_s1_open: '直接開啟範本 PDF',
+          ob_s1_save: '另存到桌面 / iPad...',
+          ob_s1_folder: '開啟範本資料夾',
+          ob_s2_title: '用深色筆跡書寫，保留四角黑色定位方塊',
+          ob_s2_desc: '在每個青色框內依日常習慣書寫，盡量讓字母底部貼近粉色參考線；請勿遮擋頁面四角的黑色小方塊。',
+          ob_s3_title: '把寫好的 2 頁範本拖回這裡自動切圖入庫',
+          ob_s3_desc: '寫完後匯出為 PDF（2 頁）或頁面圖片，拖進下方區域即可自動對齊並擷取你的個人字庫。',
+          ob_drop_title: '把填好的 2 頁範本 PDF 或圖片拖到這裡',
+          ob_drop_sub: '支援 .pdf / .png / .jpg（也可以點擊這裡直接選擇檔案）',
+          ob_import_tip: '提示：如果手邊暫時不方便書寫，也可以先跳過體驗內建向量筆跡，隨時點擊頂部橫幅或「管理字跡」回來錄入。',
+          ob_btn_skip: '先用預設筆跡試用（稍後再說）',
+          ob_btn_finish: '完成並開始仿寫',
         },
         'en': {
           lang_badge: 'EN',
@@ -2002,6 +2527,36 @@
           import_rep_note: ' (overwritten: {list})',
           import_warn_note: ' Note: {list}',
           import_fail: 'Import failed: {err}',
+          banner_starter_text: 'Using built-in vector ink. Fill the 2-page starter template once to mimic your own real handwriting.',
+          banner_btn_open: 'Open Starter PDF',
+          banner_btn_setup: '3-Step Setup',
+          starter_strip_title: 'First-Time Setup: 2-Page Starter Template (Full Alphabet & Math)',
+          starter_strip_sub_empty: 'Personal bank: 0 glyphs',
+          starter_strip_sub_ready: '{n} personal glyphs ready',
+          starter_btn_open: 'Open Template PDF',
+          starter_btn_save: 'Save Copy...',
+          starter_btn_import: 'Import Filled 2-Page PDF',
+          starter_saved_toast: 'Saved starter template to {file}',
+          ob_lang_title: 'Welcome to Handwriting Studio',
+          ob_lang_sub: 'Choose your language first, then follow 3 quick steps to capture your real handwriting from the starter template.',
+          ob_btn_next: 'Continue: Handwriting Setup →',
+          ob_btn_back: '← Language',
+          ob_steps_title: 'Capture Your Real Handwriting (3 Steps)',
+          ob_steps_sub: 'Fill the 2-page sampling template once so generated PDFs match your own handwriting style.',
+          ob_s1_title: 'Open the 2-Page Starter Template (sampling_template.pdf)',
+          ob_s1_desc: 'Also placed directly in your app root folder. Open it on iPad (GoodNotes / Notability), tablet, or print it out.',
+          ob_s1_open: 'Open Template PDF',
+          ob_s1_save: 'Save Copy As...',
+          ob_s1_folder: 'Open Templates Folder',
+          ob_s2_title: 'Write in Dark Ink & Keep Corner Squares Clear',
+          ob_s2_desc: 'Write naturally inside each cyan box (rest letters near the lower pink baseline) and keep the 4 black corner alignment squares uncovered.',
+          ob_s3_title: 'Drop the Filled 2-Page Template Here to Import',
+          ob_s3_desc: 'Export the filled sheet as a 2-page PDF or PNG/JPG images and drop them below to auto-align and slice your glyph bank.',
+          ob_drop_title: 'Drop filled 2-page template PDF or images here',
+          ob_drop_sub: 'Supports .pdf / .png / .jpg (or click here to browse files)',
+          ob_import_tip: 'Tip: You can also skip for now to preview with built-in vector ink, and return anytime via the top banner or Glyphs button.',
+          ob_btn_skip: 'Try Default Vector Ink First',
+          ob_btn_finish: 'Done & Start Writing',
         }
       };
 
@@ -2043,8 +2598,13 @@
         lastStatusTone: 'ready',
         missingTokens: [],
         modalOpen: false,
+        onboardingOpen: false,
+        onboardingPhase: 'lang',
+        hasPersonalGlyphs: false,
+        personalGlyphCount: 0,
         genStatusState: null,
         importStatusState: null,
+        obImportStatusState: { key: 'ob_import_tip', params: {} },
         emptyDescKey: 'empty_desc',
       };
 
@@ -2111,6 +2671,28 @@
         dropTitle: document.getElementById('drop-title'),
         dropSub: document.getElementById('drop-sub'),
         importStatusBox: document.getElementById('import-status-box'),
+        starterBanner: document.getElementById('starter-banner'),
+        btnBannerOpenTpl: document.getElementById('btn-banner-open-tpl'),
+        btnBannerWizard: document.getElementById('btn-banner-wizard'),
+        starterGlyphCount: document.getElementById('starter-glyph-count'),
+        btnModalOpenStarter: document.getElementById('btn-modal-open-starter'),
+        btnModalSaveStarter: document.getElementById('btn-modal-save-starter'),
+        btnModalImportStarter: document.getElementById('btn-modal-import-starter'),
+        onboardingModal: document.getElementById('onboarding-modal'),
+        obPhaseLang: document.getElementById('ob-phase-lang'),
+        obPhaseSteps: document.getElementById('ob-phase-steps'),
+        btnObNext: document.getElementById('btn-ob-next'),
+        btnObBack: document.getElementById('btn-ob-back'),
+        btnObSkipLang: document.getElementById('btn-ob-skip-lang'),
+        btnObSkip: document.getElementById('btn-ob-skip'),
+        btnObFinish: document.getElementById('btn-ob-finish'),
+        btnObOpenTpl: document.getElementById('btn-ob-open-tpl'),
+        btnObSaveTpl: document.getElementById('btn-ob-save-tpl'),
+        btnObOpenTplDir: document.getElementById('btn-ob-open-tpl-dir'),
+        obDropZone: document.getElementById('ob-drop-zone'),
+        obDropTitle: document.getElementById('ob-drop-title'),
+        obDropSub: document.getElementById('ob-drop-sub'),
+        obImportStatus: document.getElementById('ob-import-status'),
       };
 
       function t(key, params = {}) {
@@ -2253,6 +2835,13 @@
         document.querySelectorAll('.lang-item').forEach((item) => {
           item.classList.toggle('active', item.dataset.lang === state.lang);
         });
+        document.querySelectorAll('.ob-lang-card').forEach((card) => {
+          card.classList.toggle('active', card.dataset.lang === state.lang);
+        });
+        syncStarterGlyphLabels();
+        if (state.obImportStatusState) {
+          el.obImportStatus.textContent = t(state.obImportStatusState.key, state.obImportStatusState.params);
+        }
 
         el.btnRenderLabel.textContent = state.isRendering ? t('btn_rendering') : t('btn_render');
         updateCharCount();
@@ -2558,6 +3147,10 @@
         state.modalOpen = true;
         el.glyphModal.classList.add('open');
         const data = await window.pywebview.api.get_glyph_dialog_data(el.answerInput.value, currentOptions());
+        state.hasPersonalGlyphs = Boolean(data.has_personal_glyphs);
+        state.personalGlyphCount = Number(data.personal_glyph_count || 0);
+        syncStarterBanner();
+        syncStarterGlyphLabels();
         updateMissingBadge(data.missing_tokens || []);
         updateMissingHeaderText();
         renderMissingChips(data.missing_tokens || []);
@@ -2581,6 +3174,106 @@
       function closeGlyphModal() {
         state.modalOpen = false;
         el.glyphModal.classList.remove('open');
+      }
+
+      function syncStarterBanner() {
+        if (!el.starterBanner) return;
+        el.starterBanner.classList.toggle('hidden', Boolean(state.hasPersonalGlyphs));
+      }
+
+      function syncStarterGlyphLabels() {
+        if (!el.starterGlyphCount) return;
+        if (state.hasPersonalGlyphs && state.personalGlyphCount > 0) {
+          el.starterGlyphCount.classList.add('ready');
+          el.starterGlyphCount.textContent = t('starter_strip_sub_ready', { n: state.personalGlyphCount });
+        } else {
+          el.starterGlyphCount.classList.remove('ready');
+          el.starterGlyphCount.textContent = t('starter_strip_sub_empty');
+        }
+      }
+
+      function setOnboardingPhase(phase) {
+        state.onboardingPhase = phase === 'steps' ? 'steps' : 'lang';
+        el.obPhaseLang.classList.toggle('hidden', state.onboardingPhase !== 'lang');
+        el.obPhaseSteps.classList.toggle('hidden', state.onboardingPhase !== 'steps');
+      }
+
+      function openOnboarding(phase = 'lang') {
+        state.onboardingOpen = true;
+        setOnboardingPhase(phase);
+        el.btnObFinish.classList.toggle('hidden', !state.hasPersonalGlyphs);
+        el.onboardingModal.classList.add('open');
+      }
+
+      function closeOnboarding(persistDismiss = false) {
+        state.onboardingOpen = false;
+        el.onboardingModal.classList.remove('open');
+        if (persistDismiss && apiReady() && window.pywebview.api.dismiss_onboarding) {
+          window.pywebview.api.dismiss_onboarding(true);
+        }
+      }
+
+      function handleStarterImportResult(res, target = 'onboarding') {
+        if (target === 'onboarding') {
+          el.obDropZone.classList.remove('busy');
+          el.obDropTitle.textContent = t('ob_drop_title');
+          el.obDropSub.textContent = t('ob_drop_sub');
+        }
+        if (!res || res.cancelled) return;
+
+        if (target === 'modal') {
+          if (typeof res.personal_glyph_count === 'number') {
+            state.personalGlyphCount = res.personal_glyph_count;
+            state.hasPersonalGlyphs = Boolean(res.has_personal_glyphs);
+            syncStarterBanner();
+            syncStarterGlyphLabels();
+          }
+          handlePatchImportResult(res);
+          return;
+        }
+
+        if (!res.ok) {
+          el.obImportStatus.className = 'import-status-box err';
+          state.obImportStatusState = { key: 'import_fail', params: { err: res.error || 'Unknown' } };
+          el.obImportStatus.textContent = t('import_fail', state.obImportStatusState.params);
+          return;
+        }
+        if (res.variants_added === 0) {
+          el.obImportStatus.className = 'import-status-box warn';
+          state.obImportStatusState = { key: 'import_no_ink', params: { pages: res.pages_processed } };
+          el.obImportStatus.textContent = t('import_no_ink', state.obImportStatusState.params);
+          return;
+        }
+
+        state.personalGlyphCount = Number(res.personal_glyph_count || 0);
+        state.hasPersonalGlyphs = Boolean(res.has_personal_glyphs || res.variants_added > 0);
+        syncStarterBanner();
+        syncStarterGlyphLabels();
+
+        const rep = res.replaced_tokens && res.replaced_tokens.length
+          ? t('import_rep_note', { list: res.replaced_tokens.join(', ') })
+          : '';
+        const warn = res.warnings && res.warnings.length
+          ? t('import_warn_note', { list: res.warnings.join('; ') })
+          : '';
+        el.obImportStatus.className = 'import-status-box ok';
+        state.obImportStatusState = {
+          key: 'import_ok',
+          params: {
+            aligned: res.aligned_pages,
+            pages: res.pages_processed,
+            tokens: (res.tokens_updated || []).length,
+            added: res.variants_added,
+            rep,
+            warn,
+          },
+        };
+        el.obImportStatus.textContent = t('import_ok', state.obImportStatusState.params);
+        el.btnObFinish.classList.remove('hidden');
+
+        if (el.answerInput.value.trim()) {
+          triggerRender();
+        }
       }
 
       function collectRequestedTokens() {
@@ -2643,6 +3336,10 @@
         el.importStatusBox.textContent = t('import_ok', state.importStatusState.params);
 
         window.pywebview.api.get_glyph_dialog_data(el.answerInput.value, currentOptions()).then((data) => {
+          state.hasPersonalGlyphs = Boolean(data.has_personal_glyphs);
+          state.personalGlyphCount = Number(data.personal_glyph_count || 0);
+          syncStarterBanner();
+          syncStarterGlyphLabels();
           updateMissingBadge(data.missing_tokens || []);
           updateMissingHeaderText();
           renderMissingChips(data.missing_tokens || []);
@@ -2698,7 +3395,7 @@
           }
         });
         document.addEventListener('keydown', (e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !state.modalOpen && document.activeElement !== el.answerInput) {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !state.modalOpen && !state.onboardingOpen && document.activeElement !== el.answerInput) {
             e.preventDefault();
             triggerRender();
           }
@@ -2806,6 +3503,7 @@
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             closePopovers();
+            if (state.onboardingOpen) closeOnboarding(true);
             if (state.modalOpen) closeGlyphModal();
           }
         });
@@ -2891,6 +3589,87 @@
         el.btnCloseModal.addEventListener('click', closeGlyphModal);
         el.glyphModal.addEventListener('click', (e) => {
           if (e.target === el.glyphModal) closeGlyphModal();
+        });
+
+        // Starter Banner & Modal Starter Strip Events
+        el.btnBannerOpenTpl.addEventListener('click', () => {
+          if (apiReady()) window.pywebview.api.open_starter_template();
+        });
+        el.btnBannerWizard.addEventListener('click', () => openOnboarding('steps'));
+        el.btnModalOpenStarter.addEventListener('click', () => {
+          if (apiReady()) window.pywebview.api.open_starter_template();
+        });
+        el.btnModalSaveStarter.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          const res = await window.pywebview.api.save_starter_template_as();
+          if (res && res.ok) showToast(t('starter_saved_toast', { file: res.filename }), res.dir_path);
+        });
+        el.btnModalImportStarter.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          const res = await window.pywebview.api.pick_and_import_starter_template(true);
+          handleStarterImportResult(res, 'modal');
+        });
+
+        // First-Time Onboarding Wizard Events
+        document.querySelectorAll('.ob-lang-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            applyLanguage(card.dataset.lang, true);
+          });
+        });
+        el.btnObNext.addEventListener('click', () => setOnboardingPhase('steps'));
+        el.btnObBack.addEventListener('click', () => setOnboardingPhase('lang'));
+        el.btnObSkipLang.addEventListener('click', () => closeOnboarding(true));
+        el.btnObSkip.addEventListener('click', () => closeOnboarding(true));
+        el.btnObFinish.addEventListener('click', () => closeOnboarding(true));
+        el.btnObOpenTpl.addEventListener('click', () => {
+          if (apiReady()) window.pywebview.api.open_starter_template();
+        });
+        el.btnObSaveTpl.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          const res = await window.pywebview.api.save_starter_template_as();
+          if (res && res.ok) showToast(t('starter_saved_toast', { file: res.filename }), res.dir_path);
+        });
+        el.btnObOpenTplDir.addEventListener('click', () => {
+          if (apiReady()) window.pywebview.api.open_starter_templates_folder();
+        });
+        el.obDropZone.addEventListener('click', async () => {
+          if (!apiReady()) return;
+          el.obDropZone.classList.add('busy');
+          el.obDropTitle.textContent = t('drop_busy_title');
+          el.obDropSub.textContent = t('drop_busy_sub');
+          const res = await window.pywebview.api.pick_and_import_starter_template(true);
+          handleStarterImportResult(res, 'onboarding');
+        });
+        el.obDropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          el.obDropZone.classList.add('drag-over');
+        });
+        el.obDropZone.addEventListener('dragleave', () => {
+          el.obDropZone.classList.remove('drag-over');
+        });
+        el.obDropZone.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          el.obDropZone.classList.remove('drag-over');
+          if (!apiReady()) return;
+          const files = Array.from(e.dataTransfer?.files || []).filter((f) =>
+            /\.(pdf|png|jpg|jpeg)$/i.test(f.name)
+          );
+          if (files.length === 0) return;
+          el.obDropZone.classList.add('busy');
+          el.obDropTitle.textContent = t('drop_busy_title');
+          el.obDropSub.textContent = t('drop_busy_sub');
+          const payload = await Promise.all(
+            files.map(
+              (f) =>
+                new Promise((resolve) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve({ name: f.name, data_b64: String(reader.result || '') });
+                  reader.readAsDataURL(f);
+                })
+            )
+          );
+          const res = await window.pywebview.api.import_dropped_starter_template(payload, true);
+          handleStarterImportResult(res, 'onboarding');
         });
 
         el.btnGenTemplate.addEventListener('click', async () => {
@@ -3020,8 +3799,16 @@
           el.cleanAiChk.checked = state.cleanAi;
           el.btnOpenPdf.disabled = !init.live_pdf_exists;
 
+          state.hasPersonalGlyphs = Boolean(init.has_personal_glyphs);
+          state.personalGlyphCount = Number(init.personal_glyph_count || 0);
+          syncStarterBanner();
+          syncStarterGlyphLabels();
+
           updateMissingBadge(init.missing_tokens || []);
           requestAnimationFrame(repositionAllThumbs);
+          if (init.should_show_onboarding) {
+            openOnboarding('lang');
+          }
         } catch (err) {
           setStatus('status_render_err', { err: String(err) }, 'err');
         }

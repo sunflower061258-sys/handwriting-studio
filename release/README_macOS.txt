@@ -1,5 +1,5 @@
 ========================================================================
-  Handwriting Studio V2.1 - macOS Edition
+  Handwriting Studio V2.4 - macOS Edition
 ========================================================================
 
 1. Installation
@@ -7,8 +7,8 @@
 - Open the downloaded DMG or ZIP archive.
 - Drag "Handwriting Studio.app" into your /Applications folder
   (or keep it in any writable Applications / Desktop folder).
-- Blank sampling sheets are included in the "templates" folder alongside
-  the app (also downloadable inside the app via the Glyphs modal).
+- Blank 2-page sampling_template.pdf is included right beside the app
+  (and also under templates/ and inside the app's First-Time Setup Wizard).
 
 2. First Launch & macOS Gatekeeper Notice
 -----------------------------------------
@@ -35,15 +35,15 @@ persistently outside the .app bundle in:
 Replacing or upgrading Handwriting Studio.app will keep your personal
 handwriting data intact.
 
-4. Quick Start: Importing Your Own Handwriting
-----------------------------------------------
-Step 1: Launch Handwriting Studio. Out of the box, the built-in vector
-        engine already renders clean handwritten A4 PDFs.
-Step 2: Open the "Glyphs" modal inside the app (or open
-        templates/sampling_template.pdf), write your own glyphs in dark
-        ink inside the cyan boxes (keep the 4 black corner squares clean),
-        and export as PDF/PNG.
-Step 3: Drag and drop the filled sheet into the Glyphs modal. Slices and
-        your ink profile are saved automatically in Application Support.
+4. Quick Start: Importing Your Own Handwriting (3 Steps)
+--------------------------------------------------------
+Step 1: Launch Handwriting Studio. On first launch, choose your language in
+        the Setup Wizard (or try built-in vector ink first).
+Step 2: Open sampling_template.pdf (right beside the app or via the wizard),
+        write your own glyphs in dark ink inside the cyan boxes (keep the 4
+        black corner alignment squares uncovered), and export as PDF/PNG.
+Step 3: Drag and drop the filled 2-page sheet back into the Setup Wizard or
+        Glyphs modal. Your slices and ink profile are saved automatically in
+        ~/Library/Application Support/HandwritingStudio/.
 
 Tip: Press Command+Enter to render a preview and Command+Scroll to zoom.

@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
 echo "=================================================="
-echo "  Handwriting Studio V2.1 - macOS Release Build"
+echo "  Handwriting Studio V2.4 - macOS Release Build"
 echo "=================================================="
 
 if [ -x ".venv/bin/python3" ]; then
@@ -96,6 +96,7 @@ for tpl in sampling_template.pdf patch_template.pdf template_layout.json; do
     cp -f "$tpl" "$STAGE_DIR/templates/"
   fi
 done
+[ -f "sampling_template.pdf" ] && cp -f "sampling_template.pdf" "$STAGE_DIR/sampling_template.pdf"
 [ -f "README.md" ] && cp -f "README.md" "$STAGE_DIR/README.md"
 [ -f "release/README_macOS.txt" ] && cp -f "release/README_macOS.txt" "$STAGE_DIR/README.txt"
 
@@ -108,8 +109,8 @@ else
   ARCH_TAG="x86_64"
 fi
 
-ZIP_PATH="release/HandwritingStudio_V2.1_macOS_${ARCH_TAG}.zip"
-DMG_PATH="release/HandwritingStudio_V2.1_macOS_${ARCH_TAG}.dmg"
+ZIP_PATH="release/HandwritingStudio_V2.4_macOS_${ARCH_TAG}.zip"
+DMG_PATH="release/HandwritingStudio_V2.4_macOS_${ARCH_TAG}.dmg"
 rm -f "$ZIP_PATH" "$DMG_PATH"
 
 if command -v ditto >/dev/null 2>&1; then

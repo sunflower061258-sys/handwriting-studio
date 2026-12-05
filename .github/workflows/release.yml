@@ -33,7 +33,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: handwriting-studio-windows
-          path: release/HandwritingStudio_V2.1_Win64_Portable.zip
+          path: release/HandwritingStudio_V2.4_Win64_Portable.zip
 
   build-macos:
     runs-on: macos-latest
@@ -129,8 +129,8 @@ jobs:
         with:
           name: handwriting-studio-macos
           path: |
-            release/HandwritingStudio_V2.1_macOS_*.zip
-            release/HandwritingStudio_V2.1_macOS_*.dmg
+            release/HandwritingStudio_V2.4_macOS_*.zip
+            release/HandwritingStudio_V2.4_macOS_*.dmg
           if-no-files-found: warn
 
   publish-release:

@@ -4,7 +4,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 
 echo ==================================================
-echo   Handwriting Studio V2.1 - Windows Release Build
+echo   Handwriting Studio V2.4 - Windows Release Build
 echo ==================================================
 
 set "PYTHON_EXE="
@@ -68,6 +68,7 @@ for %%D in ("user_data" "user_data\glyph_bank" "user_data\config" "user_data\out
 for %%F in ("sampling_template.pdf" "patch_template.pdf" "template_layout.json") do (
     if exist "%%~F" copy /Y "%%~F" "%DIST_APP%\templates\" >nul
 )
+if exist "sampling_template.pdf" copy /Y "sampling_template.pdf" "%DIST_APP%\sampling_template.pdf" >nul
 
 if exist "README.md" (
     copy /Y "README.md" "%DIST_APP%\README.md" >nul
@@ -84,7 +85,7 @@ if errorlevel 1 (
 )
 
 if not exist "release" mkdir "release"
-set "ZIP_PATH=release\HandwritingStudio_V2.1_Win64_Portable.zip"
+set "ZIP_PATH=release\HandwritingStudio_V2.4_Win64_Portable.zip"
 if exist "%ZIP_PATH%" del /f /q "%ZIP_PATH%"
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'dist\HandwritingStudio' -DestinationPath '%ZIP_PATH%' -Force"

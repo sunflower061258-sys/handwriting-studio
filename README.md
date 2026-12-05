@@ -2,22 +2,36 @@
 
 # Handwriting Studio
 
-**Personal Handwriting Synthesis & A4 Typography Studio**
+**Write AI or Typed Notes in *Your Own* Handwriting — Personal Handwriting Mimicry & A4 PDF Studio**
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyWebView](https://img.shields.io/badge/PyWebView-Edge%20WebView2%20%7C%20WKWebView-0A6CFF)](https://pywebview.flowrl.com/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-1D1D1F)](https://github.com/)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-Handwriting Studio turns AI-generated or hand-authored Markdown + LaTeX solutions into natural, print-ready A4 handwritten PDFs on ruled, plain, or dot-grid paper. Built with a zero-framework Apple Atelier desktop interface over a decoupled Python vector typesetting and glyph synthesis engine.
+Handwriting Studio **mimics your real personal handwriting** to turn AI-generated or hand-authored Markdown + LaTeX solutions into natural, print-ready A4 handwritten PDFs on ruled, plain, or dot-grid paper.
 
 ---
 
-## Preview
+## See It in Action (Markdown / LaTeX -> Your Handwriting)
 
-| English Interface | Traditional Chinese Interface |
-| :---: | :---: |
-| ![Handwriting Studio (English UI)](docs/screenshots/hero-en.png) | ![Handwriting Studio (Traditional Chinese UI)](docs/screenshots/hero-tc.png) |
+![Handwriting Studio Showcase — Left: Markdown & LaTeX Source, Center: Mimicked Personal Handwriting A4 Output](docs/screenshots/hero-showcase.png)
+
+*Left: Raw Markdown + LaTeX equations. Center: Rendered A4 PDF mimicking the user's real handwriting captured from `sampling_template.pdf`.*
+
+---
+
+## First-Time Setup: Capture Your Own Handwriting (Required)
+
+> [!IMPORTANT]
+> **Why you must fill `sampling_template.pdf` on first launch:**
+> For privacy, release downloads exclude the author's personal handwriting and start with a fallback vector pen. To make Handwriting Studio write in **your own handwriting**, fill the 2-page starter template **`sampling_template.pdf`** once!
+
+![First-Time Setup Wizard and Blank Starter Template](docs/screenshots/first-time-setup.png)
+
+1. **Choose Language & Open Template**: On first launch, the **Setup Wizard** prompts you to pick your language (`English` / `繁體中文` / `简体中文`) first, then gives one-click access to **`sampling_template.pdf`** (also placed right in the root folder beside the app).
+2. **Write in Dark Ink**: Write naturally inside the cyan boxes on an iPad (GoodNotes / Notability), tablet, or printed paper. Keep the **4 black corner squares** uncovered.
+3. **Drag & Drop to Import**: Drop the filled 2-page PDF (or page images) straight into the Setup Wizard (or the **Glyphs** modal). Your personal glyph bank and ink profile are sliced and saved automatically.
 
 ---
 
@@ -34,14 +48,14 @@ Handwriting Studio turns AI-generated or hand-authored Markdown + LaTeX solution
 ## Quick Start for Users
 
 1. **Download**: Open the [GitHub Releases](../../releases) page and download the archive for your system:
-   - **Windows**: `HandwritingStudio_V2.1_Win64_Portable.zip`
-   - **macOS (Apple Silicon / Intel)**: `HandwritingStudio_V2.1_macOS_arm64.zip` or `.dmg`
+   - **Windows**: `HandwritingStudio_V2.4_Win64_Portable.zip`
+   - **macOS (Apple Silicon / Intel)**: `HandwritingStudio_V2.4_macOS_arm64.zip` or `.dmg`
 2. **Extract & Launch**:
    - **Windows**: Extract the entire ZIP folder (do not drag only the `.exe` out) and double-click `HandwritingStudio.exe`.
    - **macOS**: Open the archive/DMG and drag `Handwriting Studio.app` into `/Applications`.
-3. **Import Your Own Handwriting (Optional)**:
-   - Vector handwriting works immediately on first launch.
-   - To add your own style, open the **Glyphs** modal inside the app (or use `templates/sampling_template.pdf`), write cleanly inside the cyan boxes using dark ink (keep the 4 black corner squares uncovered), then drag and drop the filled PDF/PNG back into the **Glyphs** modal.
+3. **Complete the 3-Step Handwriting Setup**:
+   - Select your preferred UI language in the welcome card, open `sampling_template.pdf` (located in the extracted root folder or inside the wizard), fill it once in dark ink, and drop it back into the wizard.
+   - *(Optional)* You can click **Try Default Vector Ink First** to test the layout immediately and import your handwriting later via the top banner or **Glyphs**.
 
 > [!IMPORTANT]
 > **Windows SmartScreen Notice**: Because this open-source binary is not signed with a paid EV certificate, Windows Defender SmartScreen may show *"Windows protected your PC"*. Click **More info** -> **Run anyway** to launch safely.
