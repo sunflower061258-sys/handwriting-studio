@@ -3,7 +3,8 @@ Runtime path helpers for Handwriting Studio.
 
 Separates read-only bundled assets (`get_resource_path`, supporting dev and PyInstaller
 `sys._MEIPASS`) from persistent writable user data (`get_user_data_path`):
-- Windows frozen: portable `<exe_dir>/user_data` if writable, else `%APPDATA%/HandwritingStudio`.
+- Windows frozen: portable `<exe_dir>/user_data` if `portable.flag` exists beside
+  the executable, else `%APPDATA%/HandwritingStudio`.
 - macOS frozen: `~/Library/Application Support/HandwritingStudio`.
 - Linux/POSIX frozen: `$XDG_DATA_HOME/HandwritingStudio` (or `~/.local/share/HandwritingStudio`).
 """
@@ -57,8 +58,8 @@ def get_user_data_root(app_name: str = APP_NAME, *, _force_recompute: bool = Fal
 
     - Development mode: repository root so local workspace paths remain unchanged.
     - Frozen macOS (`darwin`): `~/Library/Application Support/<app_name>`.
-    - Frozen Windows (`win32`): `<exe_dir>/user_data` if writable (portable mode),
-      otherwise `%APPDATA%/<app_name>`.
+    - Frozen Windows (`win32`): `<exe_dir>/user_data` if `portable.flag` exists beside
+      the executable (portable mode), otherwise `%APPDATA%/<app_name>`.
     - Frozen Linux / POSIX: `$XDG_DATA_HOME/<app_name>` or `~/.local/share/<app_name>`.
     """
     if not is_frozen():
@@ -74,9 +75,10 @@ def get_user_data_root(app_name: str = APP_NAME, *, _force_recompute: bool = Fal
         os.makedirs(resolved, exist_ok=True)
     elif sys.platform == 'win32':
         exe_dir = os.path.dirname(os.path.abspath(sys.executable))
-        portable_dir = os.path.join(exe_dir, 'user_data')
-        if _is_dir_writable(portable_dir):
-            resolved = os.path.abspath(portable_dir)
+        portable_flag = os.path.join(exe_dir, 'portable.flag')
+        if os.path.exists(portable_flag):
+            resolved = os.path.abspath(os.path.join(exe_dir, 'user_data'))
+            os.makedirs(resolved, exist_ok=True)
         else:
             appdata_base = os.environ.get('APPDATA') or os.path.expanduser('~')
             resolved = os.path.abspath(os.path.join(appdata_base, app_name))

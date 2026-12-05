@@ -172,8 +172,8 @@ if IS_MAC:
         info_plist={
             'CFBundleName': 'Handwriting Studio',
             'CFBundleDisplayName': 'Handwriting Studio',
-            'CFBundleShortVersionString': '2.4.0',
-            'CFBundleVersion': '2.4.0',
+            'CFBundleShortVersionString': '2.4.1',
+            'CFBundleVersion': '2.4.1',
             'NSHighResolutionCapable': True,
             'NSRequiresAquaSystemAppearance': False,
             'NSAppTransportSecurity': {'NSAllowsArbitraryLoads': True},

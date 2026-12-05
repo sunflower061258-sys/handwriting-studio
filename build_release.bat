@@ -4,7 +4,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 
 echo ==================================================
-echo   Handwriting Studio V2.4 - Windows Release Build
+echo   Handwriting Studio v2.4.1 - Windows Release Build
 echo ==================================================
 
 set "PYTHON_EXE="
@@ -85,7 +85,8 @@ if errorlevel 1 (
 )
 
 if not exist "release" mkdir "release"
-set "ZIP_PATH=release\HandwritingStudio_V2.4_Win64_Portable.zip"
+type nul > "%DIST_APP%\portable.flag"
+set "ZIP_PATH=release\HandwritingStudio_v2.4.1_Win64_Portable.zip"
 if exist "%ZIP_PATH%" del /f /q "%ZIP_PATH%"
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'dist\HandwritingStudio' -DestinationPath '%ZIP_PATH%' -Force"

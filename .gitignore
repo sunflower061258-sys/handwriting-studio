@@ -35,3 +35,6 @@ release/*
 *.exe
 *.dmg
 assets/app_icon.icns
+release/*.exe
+portable.flag
+build.log
