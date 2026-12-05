@@ -2235,7 +2235,7 @@
           if (key) {
             let text = t(key);
             if (isMacOS && key === 'answer_placeholder') {
-              text = text.replace(/Ctrl\+V/g, '⌘V');
+              text = text.replace(/Ctrl\+V/g, '⌘V').replace(/Ctrl\s*\+\s*Enter/g, '⌘ + Enter');
             }
             node.setAttribute('placeholder', text);
           }
@@ -2379,7 +2379,7 @@
               <div class="a4-empty-title" data-i18n="empty_title">${t('empty_title')}</div>
               <div class="a4-empty-desc" data-i18n="${descKey}">${t(descKey)}</div>
               <div class="a4-empty-shortcut">
-                <kbd>Ctrl</kbd><span>+</span><kbd>Enter</kbd>
+                <kbd>${isMacOS ? '⌘' : 'Ctrl'}</kbd><span>+</span><kbd>Enter</kbd>
                 <span data-i18n="empty_shortcut_suffix">${t('empty_shortcut_suffix')}</span>
               </div>
             </div>

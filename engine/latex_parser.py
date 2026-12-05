@@ -848,6 +848,14 @@ class _LatexParser:
                 prev_was_named_fn = False
                 continue
 
+            if isinstance(node, Frac) and items:
+                prev = items[-1]
+                if not isinstance(prev, Space) and not (
+                    isinstance(prev, Text)
+                    and (not prev.text or prev.text[-1].isspace() or prev.text[-1] in '([{')
+                ):
+                    items.append(Space(0.14))
+
             items.append(node)
             prev_was_named_fn = is_named_fn
             if isinstance(node, Text) and node.text in ('(', '[', '{'):
