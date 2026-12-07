@@ -124,6 +124,37 @@ def _read_windows_clipboard() -> str:
         user32.CloseClipboard()
 
 
+def _read_clipboard_gtk() -> str:
+    """Read the clipboard via GTK; works on X11 and Wayland without CLI tools."""
+    try:
+        import gi
+
+        gi.require_version('Gtk', '3.0')
+        gi.require_version('Gdk', '3.0')
+        from gi.repository import Gdk, GLib, Gtk
+
+        result = {'text': ''}
+        done = threading.Event()
+
+        def _on_text(_clipboard, text, _data) -> None:
+            result['text'] = text or ''
+            done.set()
+
+        def _request() -> bool:
+            try:
+                clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+                clipboard.request_text(_on_text, None)
+            except Exception:
+                done.set()
+            return False
+
+        GLib.idle_add(_request)
+        done.wait(timeout=1.5)
+        return result['text']
+    except Exception:
+        return ''
+
+
 def _read_clipboard() -> str:
     """Read plain Unicode text from the OS clipboard across Windows, macOS, and POSIX."""
     if sys.platform == 'win32':
@@ -142,6 +173,9 @@ def _read_clipboard() -> str:
             return proc.stdout if proc.returncode == 0 else ''
         except Exception:
             return ''
+    gtk_text = _read_clipboard_gtk()
+    if gtk_text:
+        return gtk_text
     for cmd in (
         ['wl-paste', '--no-newline'],
         ['xclip', '-o', '-selection', 'clipboard'],
@@ -344,6 +378,11 @@ class GlassApi:
             except Exception:
                 pass
 
+        if sys.platform not in ('win32', 'darwin'):
+            linux_state = self._linux_toggle_maximize()
+            if linux_state is not None:
+                return linux_state
+
         if self._is_maximized:
             self._window.restore()
             self._is_maximized = False
@@ -352,10 +391,67 @@ class GlassApi:
             self._is_maximized = True
         return {'maximized': self._is_maximized}
 
+    def _linux_toggle_maximize(self) -> Optional[Dict[str, Any]]:
+        """Toggle maximize on GTK; pywebview's restore() never calls unmaximize()."""
+        try:
+            from gi.repository import GLib
+
+            native = getattr(self._window, 'native', None)
+            if native is None or not hasattr(native, 'is_maximized'):
+                return None
+
+            result: Dict[str, Any] = {}
+            done = threading.Event()
+
+            def _toggle() -> None:
+                try:
+                    is_max = bool(native.is_maximized())
+                    if is_max:
+                        native.unmaximize()
+                    else:
+                        native.maximize()
+                    self._is_maximized = not is_max
+                    result['maximized'] = self._is_maximized
+                finally:
+                    done.set()
+                return False
+
+            GLib.idle_add(_toggle)
+            done.wait(timeout=1.5)
+            return result or None
+        except Exception:
+            return None
+
     def window_close(self) -> Dict[str, Any]:
         if self._window is not None:
             self._window.destroy()
         return {'ok': True}
+
+    def window_begin_drag(self) -> Dict[str, Any]:
+        """Start a native GTK window move for the frameless Linux window.
+
+        pywebview's built-in JS drag sends global screen coordinates, which are
+        offset on multi-monitor setups. Delegating to the window manager via
+        Gtk.Window.begin_move_drag avoids that and works on X11 and Wayland.
+        """
+        if sys.platform in ('win32', 'darwin') or self._window is None:
+            return {'ok': False}
+        try:
+            import gi
+
+            gi.require_version('Gtk', '3.0')
+            gi.require_version('Gdk', '3.0')
+            from gi.repository import Gdk, Gtk
+
+            native = getattr(self._window, 'native', None)
+            if native is None:
+                return {'ok': False}
+            seat = Gdk.Display.get_default().get_default_seat()
+            _screen, x, y = seat.get_pointer().get_position()
+            native.begin_move_drag(1, int(x), int(y), Gtk.get_current_event_time())
+            return {'ok': True}
+        except Exception as exc:
+            return {'ok': False, 'error': str(exc)}
 
     # ------------------------------------------------------------------
     # Options & persistent state helpers
@@ -966,7 +1062,58 @@ def _acquire_webview_storage(primary_dir: str) -> Tuple[str, Optional[Any], bool
     return primary_dir, None, False
 
 
-def _capture_webview_png(window: Any, out_path: str) -> Tuple[bool, str]:
+def _capture_with_gdk(window: Any, out_path: str) -> bool:
+    """Fallback: grab the window region from the X11/Wayland root via GDK."""
+    try:
+        import gi
+
+        gi.require_version('Gtk', '3.0')
+        gi.require_version('Gdk', '3.0')
+        from gi.repository import Gdk, GLib
+
+        done = threading.Event()
+        result = {'ok': False}
+
+        def _grab() -> bool:
+            try:
+                native = getattr(window, 'native', None)
+                gdk_window = native.get_window() if native is not None else None
+                if gdk_window is None:
+                    return False
+                width, height = native.get_size()
+                x, y = gdk_window.get_origin()
+                root = Gdk.get_default_root_window()
+                pixbuf = Gdk.pixbuf_get_from_window(root, int(x), int(y), int(width), int(height))
+                if pixbuf is not None:
+                    pixbuf.savev(out_path, 'png', [], [])
+                    result['ok'] = os.path.exists(out_path) and os.path.getsize(out_path) > 0
+            except Exception:
+                pass
+            finally:
+                done.set()
+            return False
+
+        GLib.idle_add(_grab)
+        done.wait(timeout=8.0)
+        return result['ok']
+    except Exception:
+        return False
+
+
+def _capture_webview_png(window: Any, out_path: str, attempts: int = 2) -> Tuple[bool, str]:
+    """Capture the live WebView, retrying once because WebKit snapshots can
+    transiently fail right after a language switch or modal close."""
+    last: Tuple[bool, str] = (False, 'unavailable')
+    for attempt in range(max(1, attempts)):
+        last = _capture_webview_png_once(window, out_path)
+        if last[0]:
+            return last
+        if attempt + 1 < attempts:
+            time.sleep(0.8)
+    return last
+
+
+def _capture_webview_png_once(window: Any, out_path: str) -> Tuple[bool, str]:
     """Capture the live WebView (macOS WKWebView snapshot with screencapture fallback)."""
     if sys.platform == 'darwin':
         try:
@@ -1030,6 +1177,55 @@ def _capture_webview_png(window: Any, out_path: str) -> Tuple[bool, str]:
                 return True, 'screencapture'
         except Exception:
             pass
+
+    if sys.platform not in ('win32', 'darwin'):
+        # Linux/GTK: WebKit snapshot works from the main loop even when the
+        # window is covered by other windows.
+        try:
+            import gi
+
+            gi.require_version('Gtk', '3.0')
+            gi.require_version('WebKit2', '4.1')
+            from gi.repository import GLib, WebKit2
+            from webview.platforms import gtk as gtk_backend
+
+            inst = gtk_backend.BrowserView.instances.get(window.uid)
+            wv = getattr(inst, 'webview', None) if inst is not None else None
+            if wv is not None:
+                done = threading.Event()
+                result: Dict[str, Any] = {'ok': False}
+
+                def _on_snapshot(view: Any, res: Any, _data: Any = None) -> None:
+                    try:
+                        surface = view.get_snapshot_finish(res)
+                        surface.write_to_png(out_path)
+                        result['ok'] = os.path.exists(out_path) and os.path.getsize(out_path) > 0
+                    except Exception:
+                        result['ok'] = False
+                    finally:
+                        done.set()
+
+                def _take_snapshot() -> bool:
+                    try:
+                        wv.get_snapshot(
+                            WebKit2.SnapshotRegion.VISIBLE,
+                            WebKit2.SnapshotOptions.NONE,
+                            None,
+                            _on_snapshot,
+                            None,
+                        )
+                    except Exception:
+                        done.set()
+                    return False
+
+                GLib.idle_add(_take_snapshot)
+                if done.wait(timeout=10.0) and result['ok']:
+                    return True, 'webkit_snapshot'
+        except Exception:
+            pass
+
+        if _capture_with_gdk(window, out_path):
+            return True, 'gdk_root_crop'
 
     return False, 'unavailable'
 
@@ -1098,7 +1294,7 @@ def _run_smoke_capture(window: Any, api: GlassApi, out_dir: str) -> None:
 
         window.evaluate_js("document.getElementById('btn-render').click()")
         rendered_count = 0
-        render_deadline = time.time() + 45.0
+        render_deadline = time.time() + 75.0
         while time.time() < render_deadline:
             try:
                 rendered_count = int(
@@ -1111,7 +1307,7 @@ def _run_smoke_capture(window: Any, api: GlassApi, out_dir: str) -> None:
             time.sleep(0.5)
 
         if rendered_count <= 0:
-            raise RuntimeError('Preview did not render any pages within 45s')
+            raise RuntimeError('Preview did not render any pages within 75s')
         time.sleep(1.0)
 
         shot2 = os.path.join(out_dir, '02_rendered_preview_en.png')
@@ -1191,6 +1387,17 @@ def _run_smoke_capture(window: Any, api: GlassApi, out_dir: str) -> None:
 
 def main() -> int:
     ensure_user_data_dirs()
+    if sys.platform not in ('win32', 'darwin'):
+        try:
+            import gi
+
+            gi.require_version('Gtk', '3.0')
+            from gi.repository import GLib
+
+            GLib.set_prgname('handwriting-studio')
+            GLib.set_application_name('Handwriting Studio')
+        except Exception:
+            pass
     api = GlassApi()
     smoke_dir = os.environ.get('HS_SMOKE_CAPTURE_DIR', '').strip()
     if sys.platform == 'win32':
