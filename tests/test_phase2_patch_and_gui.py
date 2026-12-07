@@ -14,13 +14,16 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
-
 from engine import generate_custom_patch_template, import_filled_patch, list_glyph_bank_summary
-from gui.glyph_dialog import GlyphPatchDialog
-from gui.main_window import MainWindow
-from gui.theme import build_liquid_glass_qss, pick_ui_font
+
+try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    from gui.glyph_dialog import GlyphPatchDialog
+    from gui.main_window import MainWindow
+    from gui.theme import build_liquid_glass_qss, pick_ui_font
+except ImportError as exc:  # legacy Qt GUI is an optional extra
+    raise unittest.SkipTest(f"legacy PySide6 GUI tests unavailable: {exc}") from exc
 
 
 def _ensure_qapp() -> QApplication:

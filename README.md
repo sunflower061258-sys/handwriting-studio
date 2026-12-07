@@ -6,7 +6,7 @@
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyWebView](https://img.shields.io/badge/PyWebView-Edge%20WebView2%20%7C%20WKWebView-0A6CFF)](https://pywebview.flowrl.com/)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-1D1D1F)](https://github.com/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-1D1D1F)](https://github.com/)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 Handwriting Studio **mimics your real personal handwriting** to turn AI-generated or hand-authored Markdown + LaTeX solutions into natural, print-ready A4 handwritten PDFs on ruled, plain, or dot-grid paper.
@@ -41,6 +41,7 @@ Handwriting Studio **mimics your real personal handwriting** to turn AI-generate
 - **Zero-Framework Apple Atelier UI (`ui.html` + `app_glass.py`)**: Single-file native frameless 3-column workbench powered by `pywebview` (Edge WebView2 on Windows, Cocoa WKWebView on macOS) with live A4 preview, adjustable glass translucency, and runtime trilingual switching (`EN` / Simplified / Traditional Chinese).
 - **Rich Markdown & LaTeX Typesetting**: Supports `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, `bmatrix`, `align*`, Markdown tables, question headers (`Q1`–`Qn`), and `[Blank N lines]` diagram space reservations.
 - **Zero-Config Glyph Patch Center**: Automatically flags missing characters/symbols, generates custom A4 300-DPI cyan/pink sampling sheets, and aligns, de-guides, and imports filled iPad/paper scans via corner fiducial markers.
+- **MCP Server for AI Agents (`mcp_server.py`)**: stdio tools to render notes, preflight glyph coverage, and inspect pages without the GUI. See [docs/mcp.md](docs/mcp.md).
 - **Privacy-First Packaging**: Bundled releases exclude all personal handwriting data (`glyph_bank/`, `glyph_metrics.json`, `ink_profile.json`, `references/`, `config/`, `output/`) and store runtime user data cleanly in `user_data/` (Windows portable) or `~/Library/Application Support/HandwritingStudio/` (macOS).
 
 ---
@@ -100,6 +101,12 @@ chmod +x build_release_macos.sh
 ./build_release_macos.sh
 ```
 
+```
+# Linux (.deb + smoke test), Ubuntu 24.04+
+bash scripts/linux_setup.sh
+bash scripts/build_deb.sh
+```
+
 Push a version tag (e.g., `v2.3.1`) or run **Build Dual-Platform Releases** in GitHub Actions (`.github/workflows/release.yml`) to build both Windows and macOS releases automatically in the cloud.
 
 ---
@@ -108,8 +115,12 @@ Push a version tag (e.g., `v2.3.1`) or run **Build Dual-Platform Releases** in G
 
 ```text
 handwriting-studio/
-├── app_glass.py                # Cross-platform pywebview entry point (Win & macOS)
+├── app_glass.py                # Cross-platform pywebview entry point (Win, macOS & Linux)
 ├── ui.html                     # Zero-framework 3-column Apple Atelier UI
+├── mcp_server.py               # MCP (stdio) server for AI agents
+├── mcp.sh                      # MCP launcher (Linux source checkout)
+├── scripts/                    # Linux setup, packaging, and CI helpers
+├── README-LINUX.md             # Linux install and troubleshooting guide
 ├── runtime_paths.py            # Dev / PyInstaller frozen path & user-data resolver
 ├── generate_template.py        # A4 300-DPI glyph sampling sheet generator
 ├── extract_glyphs.py           # Fiducial-aligned glyph slicer & ink profiler

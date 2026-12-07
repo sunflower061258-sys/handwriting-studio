@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Handwriting Studio</title>
+  <script>
+    // WebKitGTK spends several seconds resolving the macOS font stack
+    // (-apple-system, SF Pro, PingFang) on Linux. Use Noto instead.
+    if (/Linux/.test(navigator.userAgent)) {
+      document.documentElement.classList.add('is-linux');
+    }
+  </script>
   <style>
     :root {
       --chrome-alpha: 0.80;
@@ -1726,6 +1733,10 @@
       min-width: 144px;
       padding: 0 18px;
     }
+    html.is-linux {
+      --font-sans: "Noto Sans", "Noto Sans CJK SC", "Noto Sans CJK TC", "Noto Sans CJK JP", sans-serif;
+    }
+
   </style>
 </head>
 <body>
@@ -3814,6 +3825,37 @@
         }
       }
 
+      function setupLinuxWindowDrag() {
+        // On Linux the frameless window is dragged by the WM so global
+        // coordinates stay correct on multi-monitor setups.
+        const platform = window.pywebview && window.pywebview.platform;
+        if (platform !== 'gtkwebkit2' || window.__hsDragReady) return;
+        window.__hsDragReady = true;
+        document.addEventListener(
+          'mousedown',
+          (event) => {
+            if (event.button !== 0) return;
+            let node = event.target;
+            while (node && node !== document.documentElement) {
+              if (
+                node.nodeType === 1 &&
+                node.classList &&
+                node.classList.contains('pywebview-drag-region')
+              ) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (window.pywebview.api && window.pywebview.api.window_begin_drag) {
+                  window.pywebview.api.window_begin_drag();
+                }
+                return;
+              }
+              node = node.parentNode;
+            }
+          },
+          true
+        );
+      }
+
       document.addEventListener('DOMContentLoaded', () => {
         updateSliderTrack(el.fontSlider);
         updateSliderTrack(el.spacingSlider);
@@ -3823,10 +3865,12 @@
         renderEmptyStage('empty_desc');
         updateCharCount();
         requestAnimationFrame(repositionAllThumbs);
+        setupLinuxWindowDrag();
         if (apiReady()) hydrateFromBackend();
       });
 
       window.addEventListener('pywebviewready', () => {
+        setupLinuxWindowDrag();
         hydrateFromBackend();
       });
     })();
