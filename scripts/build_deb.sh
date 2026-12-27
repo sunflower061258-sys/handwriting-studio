@@ -13,7 +13,7 @@ APP="$BUILD/opt/handwriting-studio"
 DIST="$ROOT/dist"
 
 if [[ ! -x "$ROOT/.venv/bin/python" ]]; then
-  echo "venv belum ada. Jalankan dulu: bash scripts/linux_setup.sh" >&2
+  echo "Virtual environment not found. Run first: bash scripts/linux_setup.sh" >&2
   exit 1
 fi
 
@@ -78,12 +78,11 @@ Architecture: $ARCH
 Installed-Size: $SIZE_KB
 Depends: python3 (>= 3.10), python3-gi, gir1.2-webkit2-4.1, libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0, fonts-noto-cjk, xdg-utils
 Recommends: xclip | wl-clipboard
-Maintainer: Handwriting Studio Linux port <noreply@example.com>
+Maintainer: Handwriting Studio Maintainers <sunflower061258-sys@users.noreply.github.com>
 Homepage: https://github.com/sunflower061258-sys/handwriting-studio
 Description: Personal handwriting synthesis and A4 PDF studio
  Handwriting Studio renders Markdown and LaTeX notes in a personal
- handwriting style as print-ready A4 PDFs. This package is the Linux port
- of the upstream Windows/macOS application.
+ handwriting style as print-ready A4 PDFs.
 EOF
 
 cat > "$BUILD/DEBIAN/postinst" <<'EOF'

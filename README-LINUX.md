@@ -1,6 +1,6 @@
 # Handwriting Studio on Linux
 
-This is the Linux port of [Handwriting Studio](../README.md). The handwriting
+This is the Linux guide for [Handwriting Studio](README.md). The handwriting
 engine and the WebView UI are the original Python code; the Linux layer adds
 packaging, window integration, and automated GUI testing.
 
@@ -168,5 +168,4 @@ For the `.deb`: `sudo apt remove handwriting-studio`.
 
 ## License
 
-GPL-3.0, same as upstream. This fork keeps the original copyright and adds the
-Linux platform layer. Source must remain available under GPL-3.0.
+Licensed under GPL-3.0. See [LICENSE](LICENSE).

@@ -9,12 +9,12 @@ APPS_DIR="$DATA_HOME/applications"
 ICON="$DATA_HOME/icons/hicolor/512x512/apps/handwriting-studio.png"
 
 rm -rf "$APP_DIR"
-rm -f "$BIN_DIR/handwriting-studio" "$APPS_DIR/handwriting-studio.desktop" "$ICON"
+rm -f "$BIN_DIR/handwriting-studio" "$BIN_DIR/handwriting-studio-mcp" "$APPS_DIR/handwriting-studio.desktop" "$ICON"
 
 if [[ "${1:-}" == "--purge" ]]; then
   rm -rf "$DATA_HOME/HandwritingStudio"
-  echo "Dihapus termasuk data pengguna."
+  echo "Removed application and user data."
 else
-  echo "Aplikasi dihapus. Data pengguna dipertahankan di $DATA_HOME/HandwritingStudio"
-  echo "Gunakan --purge untuk menghapus data juga."
+  echo "Application removed. User data kept at $DATA_HOME/HandwritingStudio"
+  echo "Use --purge to remove user data as well."
 fi

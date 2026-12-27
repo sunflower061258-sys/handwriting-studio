@@ -15,12 +15,12 @@ ok()   { printf '\033[32m[ok]\033[0m %s\n' "$*"; }
 fail() { printf '\033[31m[fail]\033[0m %s\n' "$*" >&2; }
 
 if ! bash "$ROOT/scripts/linux_setup.sh" --check >/dev/null; then
-  fail "Dependency sistem belum lengkap."
+  fail "Missing required system dependencies."
   bash "$ROOT/scripts/linux_setup.sh" --check || true
   exit 1
 fi
 
-say "Install ke $APP_DIR ..."
+say "Installing to $APP_DIR ..."
 mkdir -p "$APP_DIR"
 for item in \
   app_glass.py \
@@ -45,13 +45,13 @@ for item in \
 done
 # Marks an installed copy: runtime data goes to XDG instead of the app dir.
 touch "$APP_DIR/.installed"
-ok "Berkas aplikasi disalin"
+ok "Application files copied"
 
-say "Menyiapkan Python environment..."
+say "Setting up Python environment..."
 # shellcheck source=scripts/ensure_venv.sh
 source "$ROOT/scripts/ensure_venv.sh"
 ensure_venv "$APP_DIR/.venv" "$APP_DIR/requirements-linux.txt"
-ok "Dependency Python siap"
+ok "Python dependencies ready"
 
 mkdir -p "$BIN_DIR"
 cat > "$BIN_DIR/handwriting-studio" <<EOF
@@ -87,9 +87,9 @@ command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$DATA_HOME/icons/hicolor" >/dev/null 2>&1 || true
 
 say ""
-ok "Terpasang."
-say "Jalankan: handwriting-studio"
-say "Data pengguna: $DATA_HOME/HandwritingStudio"
+ok "Installed."
+say "Run: handwriting-studio"
+say "User data: $DATA_HOME/HandwritingStudio"
 say ""
-say "Jika perintah tidak ditemukan, pastikan \$HOME/.local/bin ada di PATH."
+say "If the command is not found, make sure \$HOME/.local/bin is in your PATH."
 say "Uninstall: bash scripts/uninstall.sh"

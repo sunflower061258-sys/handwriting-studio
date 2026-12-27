@@ -8,8 +8,11 @@ import sys
 import tempfile
 import unittest
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+try:
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+except ImportError as exc:  # optional MCP server dependency
+    raise unittest.SkipTest(f"optional mcp package unavailable: {exc}") from exc
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SERVER = os.path.join(PROJECT_ROOT, "mcp_server.py")

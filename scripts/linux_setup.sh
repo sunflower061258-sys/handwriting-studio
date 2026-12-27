@@ -21,14 +21,14 @@ add_missing() { missing+=("$1"); }
 
 # ---------------------------------------------------------------- python
 if ! command -v "$PY" >/dev/null 2>&1; then
-  fail "python3 tidak ditemukan. Install: sudo apt install python3"
+  fail "python3 not found. Install with: sudo apt install python3"
   exit 1
 fi
 PYVER="$("$PY" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 PYMAJOR="${PYVER%%.*}"
 PYMINOR="${PYVER##*.}"
 if [[ "$PYMAJOR" -lt 3 || ( "$PYMAJOR" -eq 3 && "$PYMINOR" -lt "$MIN_PY_MINOR" ) ]]; then
-  fail "Python $PYVER terlalu lama; butuh >= 3.$MIN_PY_MINOR."
+  fail "Python $PYVER is too old; requires >= 3.$MIN_PY_MINOR."
   exit 1
 fi
 ok "Python $PYVER"
@@ -67,39 +67,39 @@ fi
 
 # Clipboard is optional; the UI degrades to an empty paste.
 if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]] || [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-  command -v wl-paste >/dev/null 2>&1 || warn "wl-paste tidak ada (opsional: sudo apt install wl-clipboard)"
+  command -v wl-paste >/dev/null 2>&1 || warn "wl-paste not found (optional: sudo apt install wl-clipboard)"
 else
-  command -v xclip >/dev/null 2>&1 || warn "xclip tidak ada (opsional: sudo apt install xclip)"
+  command -v xclip >/dev/null 2>&1 || warn "xclip not found (optional: sudo apt install xclip)"
 fi
 
 if (( ${#missing[@]} > 0 )); then
-  fail "Dependency sistem belum lengkap: ${missing[*]}"
+  fail "Missing system dependencies: ${missing[*]}"
   say ""
-  say "Jalankan:"
+  say "Run:"
   say "  sudo apt install ${missing[*]}"
   say ""
-  say "Jika paket libgtk-3-0 tidak ditemukan di Ubuntu 24.04, coba libgtk-3-0t64."
+  say "If libgtk-3-0 is not found on Ubuntu 24.04, try libgtk-3-0t64."
   exit 1
 fi
 
 # ------------------------------------------------------------------- venv
 if [[ "${1:-}" == "--check" ]]; then
-  ok "Dependency sistem lengkap."
+  ok "All system dependencies satisfied."
   exit 0
 fi
 
-say "Membuat / memperbarui venv di .venv (memakai PyGObject sistem)..."
+say "Creating / updating venv in .venv (reusing system PyGObject)..."
 # shellcheck source=scripts/ensure_venv.sh
 source "$ROOT/scripts/ensure_venv.sh"
 ensure_venv "$VENV" "$ROOT/requirements-linux.txt"
-ok "Dependency Python terpasang"
+ok "Python dependencies installed"
 
 # ------------------------------------------------------------------- done
 say ""
-say "Selesai. Jalankan:"
+say "Done. Run:"
 say "  ./run.sh"
 say ""
-say "Smoke test GUI (opsional, butuh display):"
+say "GUI smoke test (optional, requires a display):"
 say "  HS_SMOKE_CAPTURE_DIR=/tmp/hs-smoke ./run.sh"
 say ""
 say "MCP server (stdio):"

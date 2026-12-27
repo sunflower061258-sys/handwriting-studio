@@ -15,7 +15,10 @@ if PROJECT_ROOT not in sys.path:
 
 import pymupdf  # noqa: E402
 
-import mcp_server  # noqa: E402
+try:
+    import mcp_server  # noqa: E402
+except ImportError as exc:  # optional MCP server dependency
+    raise unittest.SkipTest(f"optional mcp package unavailable: {exc}") from exc
 
 
 def _fill_patch_sheet(pdf_path: str, layout_path: str, out_path: str) -> None:

@@ -7,7 +7,7 @@ cd "$ROOT"
 
 if [[ ! -x .venv/bin/python ]]; then
   cat >&2 <<'EOF'
-Venv belum ada. Jalankan dulu:
+Virtual environment not found. Run first:
   bash scripts/linux_setup.sh
 EOF
   exit 1
