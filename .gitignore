@@ -38,3 +38,6 @@ assets/app_icon.icns
 release/*.exe
 portable.flag
 build.log
+
+# Linux dev runtime data
+templates/

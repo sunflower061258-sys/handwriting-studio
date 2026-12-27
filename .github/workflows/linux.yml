@@ -1,0 +1,68 @@
+name: Linux
+
+on:
+  push:
+    branches: [linux-port, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            python3-venv python3-gi gir1.2-webkit2-4.1 \
+            libwebkit2gtk-4.1-0 libgtk-3-0t64 fonts-noto-cjk \
+            xvfb xclip xdg-utils
+
+      - name: Check dependencies
+        run: bash scripts/linux_setup.sh --check
+
+      - name: Create venv and install Python deps
+        run: bash scripts/linux_setup.sh
+
+      - name: Unit tests
+        run: .venv/bin/python -m unittest discover -s tests -v
+
+      - name: GUI smoke test (Xvfb)
+        env:
+          HS_SMOKE_CAPTURE_DIR: ${{ github.workspace }}/smoke
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          WEBKIT_DISABLE_COMPOSITING_MODE: "1"
+        run: |
+          rm -rf smoke
+          xvfb-run -a -s "-screen 0 1440x900x24" .venv/bin/python app_glass.py
+          python3 - <<'PY'
+          import json
+          d = json.load(open('smoke/smoke_report.json'))
+          assert not d['errors'], d['errors']
+          assert d['platform'] == 'linux'
+          pages = (d.get('dom') or {}).get('rendered_pages', 0)
+          assert pages > 0, f'no preview pages: {pages}'
+          shots = d.get('screenshots', {})
+          ok = sum(1 for s in shots.values() if s.get('ok'))
+          print(f"smoke ok: {pages} pages, {ok}/{len(shots)} screenshots")
+          PY
+
+      - name: Build .deb
+        run: bash scripts/build_deb.sh
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: handwriting-studio-deb
+          path: dist/*.deb
+
+      - name: Upload smoke screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: smoke/

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Launch Handwriting Studio from the project venv.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+cd "$ROOT"
+
+if [[ ! -x .venv/bin/python ]]; then
+  cat >&2 <<'EOF'
+Venv belum ada. Jalankan dulu:
+  bash scripts/linux_setup.sh
+EOF
+  exit 1
+fi
+
+exec .venv/bin/python app_glass.py "$@"

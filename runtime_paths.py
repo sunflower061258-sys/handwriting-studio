@@ -56,14 +56,18 @@ def get_user_data_root(app_name: str = APP_NAME, *, _force_recompute: bool = Fal
     """
     Resolve the persistent writable user data directory.
 
-    - Development mode: repository root so local workspace paths remain unchanged.
+    - Development mode: repository root when writable; otherwise XDG data dir.
     - Frozen macOS (`darwin`): `~/Library/Application Support/<app_name>`.
     - Frozen Windows (`win32`): `<exe_dir>/user_data` if `portable.flag` exists beside
       the executable (portable mode), otherwise `%APPDATA%/<app_name>`.
     - Frozen Linux / POSIX: `$XDG_DATA_HOME/<app_name>` or `~/.local/share/<app_name>`.
     """
     if not is_frozen():
-        return os.path.dirname(os.path.abspath(__file__))
+        dev_root = os.path.dirname(os.path.abspath(__file__))
+        installed = os.path.exists(os.path.join(dev_root, '.installed'))
+        if not installed and _is_dir_writable(dev_root):
+            return dev_root
+        # Installed copy (marker or read-only /opt): fall through to XDG.
 
     cache_key = (sys.platform, os.path.abspath(sys.executable), app_name)
     if not _force_recompute and cache_key in _USER_DATA_CACHE:
